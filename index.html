@@ -775,7 +775,7 @@ function askConfirm(msg,yes='Supprimer',no='Annuler'){return new Promise(res=>{c
  const end=v=>{document.removeEventListener('keydown',k,true);d.remove();res(v)};const k=e=>{if(e.key==='Escape'){e.stopPropagation();end(null)}};
  n.onclick=()=>end(false);y.onclick=()=>end(true);document.addEventListener('keydown',k,true);document.body.appendChild(d);n.focus()})}
 
-const CLOUD={url:'',key:''}; /* à renseigner : Project URL et clé "anon" de Supabase (voir le guide) */
+const CLOUD={url:'https://yfletebtoepodugidcae.supabase.co',key:'sb_publishable_PalbuUhTO8YVdk13e5zZ7Q_LZ989LDM'}; /* à renseigner : Project URL et clé "anon" de Supabase (voir le guide) */
 const cOn=()=>!!(CLOUD.url&&CLOUD.key),ALL_TEAMS=[...TEAMS];
 let sb=null,cUser=null,cVer={},cLast={},cTimer=null,cAllowed=[],cIsAdmin=false;
 function closeAcct(){const p=document.getElementById("acctPop"),b=document.getElementById("acctBtn");if(p)p.hidden=true;if(b)b.setAttribute("aria-expanded","false")}
