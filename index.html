@@ -599,30 +599,32 @@ body.cod-sorter-open{overflow:hidden}
 .cod-workspace .cod-timeline-label{user-select:none}
 
 /* Réorganisation de la zone TIRS : terrain de tir et but côte à côte,
-   puis arbitrage sur une seule ligne pleine largeur. */
+   arbitrage placé dans l'espace libre à droite, avec 3 boutons puis 2. */
 .cod-player-group:has(.cod-shot-pitch){grid-column:span 2}
 .cod-player-group:has(.cod-goal-pitch){grid-column:span 1}
 .cod-player-group:has(.cod-goal-pitch) .cod-goal-pitch{width:min(100%,340px)}
 .cod-player-group:has(.cod-goal-pitch) .cod-goal-net{max-width:100%}
 .cod-player-group:has(.cod-goal-pitch) .cod-zone-block{width:100%;min-width:0}
 .cod-player-group:has(.cod-shot-pitch) .cod-shot-pitch{width:min(100%,460px);max-width:460px}
-.cod-player-grid>.cod-player-group:last-child{
-  grid-column:1/-1;
+.cod-player-grid>.cod-player-group-arbitrage{
+  grid-column:3;
+  align-self:start;
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-columns:repeat(3,minmax(0,1fr));
   gap:7px;
-  align-items:center;
+  align-items:stretch;
 }
-.cod-player-grid>.cod-player-group:last-child h4{grid-column:1/-1;margin-bottom:0}
-.cod-player-grid>.cod-player-group:last-child .cod-btn{width:100%;margin:0;min-height:38px}
+.cod-player-grid>.cod-player-group-arbitrage h4{grid-column:1/-1;margin-bottom:0}
+.cod-player-grid>.cod-player-group-arbitrage .cod-btn{width:100%;margin:0;min-height:42px;padding:7px 5px}
 @media(max-width:850px){
   .cod-player-group:has(.cod-shot-pitch){grid-column:span 2}
   .cod-player-group:has(.cod-goal-pitch){grid-column:span 1}
+  .cod-player-grid>.cod-player-group-arbitrage{grid-column:2;grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:600px){
   .cod-player-group:has(.cod-shot-pitch),
   .cod-player-group:has(.cod-goal-pitch){grid-column:1/-1}
-  .cod-player-grid>.cod-player-group:last-child{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cod-player-grid>.cod-player-group-arbitrage{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
 /* Dernières actions individuelles et surfaces blanches cohérentes */
@@ -2053,11 +2055,21 @@ function codPlayerRecentMarkup(t,m,i,events,selected){
 function codPlayerGrid(t,m,i){
  const C=codState(m),players=(S[t].players||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr')),selected=C.selectedPlayer||'';
  const playerOptions=players.map(p=>`<option value="${E(p.name)}" ${p.name===selected?'selected':''}>${E((p.n?'#'+p.n+' ':'')+p.name)}</option>`).join('');
- const groups=COD_PLAYER_GROUPS.map(g=>{
+ const groupMarkup=g=>{
   const buttons=g.buttons.map(b=>`<button class="cod-btn ${g.color}" onclick="codPlayerAdd('${t}',${i},'${E(g.name).replace(/'/g,"\\'")}','${E(b).replace(/'/g,"\\'")}')">${E(b)}</button>`).join('');
   const actions=g.corePitch?`<div class="cod-player-actions">${buttons}</div>`:buttons;
-  return `<section class="cod-player-group cod-player-group-${g.zonePitch||g.goalPitch?'with-pitch':'standard'}${g.corePitch?' core-pitch':''}${g.networkPitch?' cod-player-group-network':''}${g.shotPitch?' cod-player-group-shots':''}"><h4>${E(g.name)}</h4>${actions}${g.zonePitch||g.goalPitch?codPlayerZonePitch(t,i,g):''}</section>`;
- }).join('');
+  return `<section class="cod-player-group cod-player-group-${g.zonePitch||g.goalPitch?'with-pitch':'standard'}${g.name==='ARBITRAGE'?' cod-player-group-arbitrage':''}${g.name==='GARDIEN'?' cod-player-group-goalkeeper':''}${g.corePitch?' core-pitch':''}${g.networkPitch?' cod-player-group-network':''}${g.shotPitch?' cod-player-group-shots':''}"><h4>${E(g.name)}</h4>${actions}${g.zonePitch||g.goalPitch?codPlayerZonePitch(t,i,g):''}</section>`;
+ };
+ const goalGroup=COD_PLAYER_GROUPS.find(g=>g.name==='ZONES DE BUTS');
+ const arbitrationGroup=COD_PLAYER_GROUPS.find(g=>g.name==='ARBITRAGE');
+ const goalkeeperGroup=COD_PLAYER_GROUPS.find(g=>g.name==='GARDIEN');
+ const groups=COD_PLAYER_GROUPS
+  .filter(g=>!['ZONES DE BUTS','ARBITRAGE','GARDIEN'].includes(g.name))
+  .map(groupMarkup).join('')
+  + (goalGroup||arbitrationGroup
+    ? `<div class="cod-player-side-stack">${goalGroup?groupMarkup(goalGroup):''}${arbitrationGroup?groupMarkup(arbitrationGroup):''}</div>`
+    : '')
+  + (goalkeeperGroup?groupMarkup(goalkeeperGroup):'');
  const ev=(C.playerEvents||[]).filter(e=>!selected||e.player===selected).slice().sort((a,b)=>a.period-b.period||a.sec-b.sec||String(a.createdAt).localeCompare(String(b.createdAt)));
  return `${codPlayerRecentMarkup(t,m,i,ev,selected)}${players.length?'':`<div class="card"><p class="empty">Aucun joueur dans l’effectif de cette équipe. Ajoute les joueurs dans l’onglet Effectif.</p></div>`}
  <div class="card cod-player-coding-card">
@@ -2517,16 +2529,164 @@ function annNote(t,k,period,field,value){const name=S[t].players[k].name,B=S[t].
 .ann-head .num{font:800 96px/1 'Barlow Condensed',sans-serif;color:#F2C200}.ann .ann-head h2{margin:0;color:#fff;font:800 44px/1.05 'Barlow Condensed',sans-serif;overflow-wrap:anywhere}.ann-head p{margin:4px 0 0;color:#fff}
 .uf .k .s{background:#0c1833;color:#fff;border-color:#0c1833}.uf .k .s b{color:#F2C200}
 .ann,.ef-card{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+/* Disposition stabilisée : zone des buts + arbitrage dans la colonne de droite,
+   gardiens sur toute la largeur avec 4 boutons par ligne. */
+.cod-player-grid > .cod-player-side-stack{
+  grid-column:3;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  min-width:0;
+  align-self:start;
+}
+.cod-player-grid > .cod-player-side-stack > .cod-player-group{
+  grid-column:auto !important;
+  width:100%;
+  min-width:0;
+}
+.cod-player-grid > .cod-player-side-stack > .cod-player-group-arbitrage{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:7px;
+  align-items:stretch;
+}
+.cod-player-grid > .cod-player-side-stack > .cod-player-group-arbitrage h4{
+  grid-column:1/-1;
+  margin-bottom:0;
+}
+.cod-player-grid > .cod-player-side-stack > .cod-player-group-arbitrage .cod-btn{
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  margin:0;
+  padding:7px 5px;
+}
+.cod-player-grid > .cod-player-group-goalkeeper{
+  grid-column:1/-1 !important;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+  align-items:stretch;
+}
+.cod-player-grid > .cod-player-group-goalkeeper h4{
+  grid-column:1/-1;
+  margin-bottom:0;
+}
+.cod-player-grid > .cod-player-group-goalkeeper .cod-btn{
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  margin:0;
+  padding:7px 5px;
+}
+@media(max-width:850px){
+  .cod-player-grid > .cod-player-side-stack{grid-column:2}
+}
+@media(max-width:600px){
+  .cod-player-grid > .cod-player-side-stack{grid-column:1/-1}
+  .cod-player-grid > .cod-player-group-goalkeeper{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+
+/* Placement final : TIRS à gauche, ZONES DE BUTS + ARBITRAGE à droite,
+   puis GARDIEN sur toute la largeur en dessous de ces trois colonnes. */
+.cod-player-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:start;
+}
+.cod-player-grid > .cod-player-group-shots{
+  grid-column:1 / span 2 !important;
+  grid-row:auto;
+  min-width:0;
+}
+.cod-player-grid > .cod-player-side-stack{
+  grid-column:3 !important;
+  grid-row:auto;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  min-width:0;
+  align-self:start;
+}
+.cod-player-grid > .cod-player-side-stack > .cod-player-group{
+  grid-column:auto !important;
+  width:100%;
+  min-width:0;
+}
+.cod-player-grid > .cod-player-side-stack > .cod-player-group-arbitrage{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:7px;
+  align-items:stretch;
+}
+.cod-player-grid > .cod-player-side-stack > .cod-player-group-arbitrage h4{
+  grid-column:1/-1;
+  margin-bottom:0;
+}
+.cod-player-grid > .cod-player-side-stack > .cod-player-group-arbitrage .cod-btn{
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  margin:0;
+  padding:7px 5px;
+}
+.cod-player-grid > .cod-player-group-goalkeeper{
+  grid-column:1/-1 !important;
+  grid-row:auto;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+  align-items:stretch;
+  width:100%;
+}
+.cod-player-grid > .cod-player-group-goalkeeper h4{
+  grid-column:1/-1;
+  margin-bottom:0;
+}
+.cod-player-grid > .cod-player-group-goalkeeper .cod-btn{
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  margin:0;
+  padding:7px 5px;
+}
+@media(max-width:850px){
+  .cod-player-grid > .cod-player-group-shots{grid-column:1/-1 !important}
+  .cod-player-grid > .cod-player-side-stack{grid-column:1/-1 !important}
+}
+@media(max-width:600px){
+  .cod-player-grid > .cod-player-group-goalkeeper{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
 </style>
 <script>
 async function efDel(t,k){if(await askConfirm('Supprimer '+S[t].players[k].name+' de l’effectif ?'))del(t,'players',k)}
 function efCards(t){const P=S[t].players,M=annMatches(t),order=[...POS,...P.map(p=>p.pos||'Sans poste')];
  return [...new Set(order)].map(pos=>{const L=P.map((p,k)=>({p,k})).filter(x=>(x.p.pos||'Sans poste')===pos);if(!L.length)return'';
   return `<h3 class="ef-pos">${E(pos)} <small>${L.length}</small></h3><div class="ef-grid">${L.map(({p,k})=>{const R=M.map(m=>annLine(m,p.name)).filter(r=>r.played),sum=f=>R.reduce((s,r)=>s+f(r),0);
-   return `<article class="ef-card"><button class="open" onclick="annPick(${k})"><span class="num">${E(p.n||'–')}</span><span class="nom">${E(p.name)}</span><span class="st"><span><b>${R.length}</b>matchs</span><span><b>${sum(r=>r.min)}</b>minutes</span><span><b>${sum(r=>r.v[0])}</b>buts</span></span></button><button class="del" aria-label="Supprimer ${E(p.name)}" onclick="efDel('${t}',${k})">×</button></article>`}).join('')}</div>`}).join('')}
+   return `<article class="ef-card"><button class="open" onclick="annPick(${k})"><span class="num">${E(p.n||'–')}</span><span class="nom">${E(p.name)}</span><span class="st"><span><b>${R.length}</b>matchs</span><span><b>${sum(r=>r.min)}</b>minutes</span>${/gardien/i.test(p.pos)?`<span><b>${annGk(t,p.name).saves}</b>arrêts</span>`:`<span><b>${sum(r=>r.v[0])}</b>buts</span>`}</span></button><button class="del" aria-label="Supprimer ${E(p.name)}" onclick="efDel('${t}',${k})">×</button></article>`}).join('')}</div>`}).join('')}
 {const base=render;render=function(){base();if(view!=='effectif'||PLAYER_DATA)return;const t=curTeam,app=document.getElementById('app'),p=annSel!=null&&S[t].players[annSel];
  if(p){const h=app.querySelector('.ann h2');if(h){const sub=h.nextElementSibling;const d=document.createElement('div');d.className='ann-head';d.innerHTML=`<span class="num">${E(p.n||'')}</span><div><h2>${E(p.name)}</h2><p>${E(p.pos||'')} ${E(t)}, saison 2026/2027</p></div>`;h.replaceWith(d);sub.remove()}return}
  const old=[...app.querySelectorAll('.tw')].find(x=>!x.closest('.ann'));if(old&&S[t].players.length)old.outerHTML=efCards(t)}}
+if(view==='effectif')render();
+</script>
+<script>
+COD_PLAYER_GROUPS.push({name:'GARDIEN',color:'cod-green',buttons:['Arrêt','Arrêt CF direct','Arrêt CF indirect','Penalty arrêté','But encaissé','Ballon capté','Ballon boxé','Sortie aérienne','Sortie au sol','Dégagement réussi','Dégagement raté']});
+function annGk(t,name){const rows=annMatches(t).map(m=>{const r=annLine(m,name),ev=(m.codifier.playerEvents||[]).filter(e=>e.player===name&&e.group==='GARDIEN'),n=l=>ev.filter(e=>e.label===l).length,T=m.codifier.time;
+  return{m,r,pen:n('Penalty arrêté'),saves:n('Arrêt')+n('Penalty arrêté')+n('Arrêt CF direct')+n('Arrêt CF indirect'),cfd:n('Arrêt CF direct'),cfi:n('Arrêt CF indirect'),catch:n('Ballon capté'),punch:n('Ballon boxé'),clok:n('Dégagement réussi'),clko:n('Dégagement raté'),pm:perfActions((m.codifier.playerEvents||[]).filter(e=>e.player===name),'TIRS').filter(a=>a.some(e=>/pénalty/i.test(e.label))).length,goals:n('But encaissé'),air:n('Sortie aérienne'),sol:n('Sortie au sol'),clean:!!T&&r.min>=T.duration&&!(+m.sa)&&!n('But encaissé')}}).filter(x=>x.r.played),s=f=>rows.reduce((a,x)=>a+ +x[f],0);
+ return{rows,saves:s('saves'),goals:s('goals'),pen:s('pen'),air:s('air'),sol:s('sol'),clean:s('clean'),cfd:s('cfd'),cfi:s('cfi'),catch:s('catch'),punch:s('punch'),clok:s('clok'),clko:s('clko'),pm:s('pm'),min:rows.reduce((a,x)=>a+x.r.min,0)}}
+{const base=annPlayer;annPlayer=(t,p)=>{const html=base(t,p);if(!/gardien/i.test(p.pos||''))return html;
+ const G=annGk(t,p.name),n=G.rows.length,shots=G.saves+G.goals,per=v=>n?`${(v/n).toFixed(2).replace('.',',')} par match`:'';
+ const card=([l,v,sub])=>`<div class="s"><b>${v}</b>${l}${sub?`<small>${sub}</small>`:''}</div>`,sec=(title,L,c='')=>`<h3>${title}</h3><div class="${c}">${L.map(card).join('')}</div>`;
+ const key=sec('Statistiques clés',[['Matchs joués',n],['Minutes jouées',G.min],['Arrêts',G.saves,per(G.saves)],['Buts encaissés',G.goals,per(G.goals)],['Tirs cadrés arrêtés',shots?Math.round(100*G.saves/shots)+' %':'–'],['Matchs sans but encaissé',G.clean]],'k')
+  +sec('Gardien',[['Arrêts',G.saves],['Arrêts sur coups francs directs',G.cfd],['Arrêts sur coups francs indirects',G.cfi],['Penalties arrêtés',G.pen],['Buts concédés',G.goals],['Sans prendre de but',G.clean],['Ballons captés',G.catch],['Sorties aériennes',G.air],['Sorties au sol',G.sol],['Ballons boxés',G.punch],['Penalties marqués',G.pm],['Dégagements réussis',`${G.clok}/${G.clok+G.clko}`],['Tirs cadrés concédés',shots]]);
+ const table=`<h3>Match par match</h3><div class="tw"><table><tr><th>Match</th><th>Min</th><th>Arrêts</th><th>Encaissés</th><th>Sorties</th></tr>${G.rows.map(x=>`<tr><td>${E(x.m.date)} ${E(x.m.opp)}</td><td>${x.r.min||'?'}</td><td>${x.saves}</td><td>${x.goals}</td><td>${x.air+x.sol}</td></tr>`).join('')}</table></div>`;
+ let h=html;const a=h.indexOf('<h3>Statistiques clés</h3>'),b=h.indexOf('<h3>Distribution</h3>'),c=h.indexOf('<h3>Défense</h3>'),d=h.indexOf('<h3>Discipline</h3>');
+ h=h.slice(0,a)+key+h.slice(b,c)+h.slice(d);
+ const x=h.indexOf('<h3>Match par match</h3>'),y=h.indexOf('</table></div>',x);if(x>=0&&y>=0)h=h.slice(0,x)+table+h.slice(y+14);return h}}
 if(view==='effectif')render();
 </script>
 </body></html>
