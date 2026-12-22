@@ -1710,7 +1710,7 @@ function setReportPlayer(t,i,name){const C=codState(S[t].matches[i]);C.reportPla
 function perfActions(events,group){
  const list=events.filter(e=>e.group===group);
  if(!['TIRS','TYPES DE PASSES','DUELS','BALLONS TOUCHÉS'].includes(group))return list.map(e=>[e]);
- const cat=l=>{l=String(l||'').toLowerCase();return /^z(one)?\s*\d/.test(l)?'zone':/^(off|def)$/.test(l)?'camp':/dribble/.test(l)?'dribble':/^but/.test(l)?'but':/cadr|hors|contr/.test(l)?'resultat':/pied|tête/.test(l)?'corps':/courte|longue/.test(l)?'distance':l};
+ const cat=l=>{l=String(l||'').toLowerCase();return /^z(one)?\s*\d/.test(l)?'zone':/^(off|def)$/.test(l)?'camp':/dribble/.test(l)?'dribble':/^but/.test(l)?'but':/cadr|hors|contr/.test(l)?'resultat':/pied|tête/.test(l)?'corps':/courte|longue/.test(l)?'distance':/^(réussi|ratée|gagné|perdu)$/.test(l)?'issue':l};
  const out=[];let cur=null,seen,last;
  list.forEach(e=>{const c=cat(e.label||e.detail);if(!cur||seen.has(c)||e.period!==last.period||Math.abs(e.sec-last.sec)>10){cur=[];seen=new Set();out.push(cur)}cur.push(e);seen.add(c);last=e});
  return out;
@@ -2407,4 +2407,126 @@ addEventListener('beforeprint',()=>{const r=document.querySelector('.perf-report
 addEventListener('afterprint',()=>{document.getElementById('print-joueur')?.remove();document.body.classList.remove('pj')});
 </script>
 <script>if(view==='home')render();</script>
+<style>.tj{margin-top:12px}.tj summary{font-weight:700;cursor:pointer;min-height:36px}.tj-players{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0}.tj-players label{display:flex;gap:6px;align-items:center;min-height:32px}.tj-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.tj select,.tj input[type=number]{min-height:36px}.tj input[type=number]{width:76px}</style>
+<script>
+let tjOpen=false;
+function tjData(m){const C=codState(m);if(!C.time)C.time={duration:90,starters:Object.values((m.lineup&&m.lineup.starters)||{}).filter(Boolean),subs:[]};return C.time}
+// Rejoue les changements dans l'ordre : gère les retours en jeu et les sorties sans remplaçant
+function tjCompute(T){const on={},min={};let error='';T.starters.forEach(n=>{on[n]=0;min[n]=0});
+ [...T.subs].sort((a,b)=>a.min-b.min).forEach(s=>{if(!(s.out in on)||(s.in&&s.in in on)||s.min>T.duration){error="Changement incohérent à la "+s.min+"e minute : vérifie le sortant, l’entrant et la minute.";return}
+  min[s.out]+=s.min-on[s.out];delete on[s.out];if(s.in){on[s.in]=s.min;min[s.in]=min[s.in]||0}});
+ Object.keys(on).forEach(n=>min[n]+=T.duration-on[n]);return{min,error}}
+function tjEdit(t,i,fn){const T=tjData(S[t].matches[i]);if(fn(T)===false)return;tjOpen=true;save();render()}
+function tjStarter(t,i,k,on){const name=S[t].players[k].name;tjEdit(t,i,T=>{if(on&&T.starters.length>=11){toast('Il y a déjà 11 titulaires.');render();return false}T.starters=T.starters.filter(n=>n!==name);if(on)T.starters.push(name)})}
+function tjAdd(t,i){const v=id=>document.getElementById(id).value,out=v('tjOut'),inn=v('tjIn'),min=Math.round(+v('tjMin'));
+ tjEdit(t,i,T=>{if(!out||v('tjMin')===''||min<0){toast('Indique le joueur sortant et la minute.');return false}
+  const next={...T,subs:[...T.subs,{out,in:inn,min}]},r=tjCompute(next);if(r.error){toast(r.error);return false}T.subs=next.subs})}
+function tjCard(t,m,i){const T=tjData(m),R=tjCompute(T),P=S[t].players||[],
+ opts=P.map(p=>`<option value="${E(p.name)}">${E(p.name)}</option>`).join('');
+ return `<details class="card tj" ${tjOpen?'open':''} ontoggle="tjOpen=this.open"><summary>Temps de jeu (${T.starters.length}/11 titulaires, ${T.subs.length} changement(s))</summary>
+ <label>Durée du match (min) <input type="number" min="1" max="130" value="${T.duration}" onchange="tjEdit('${t}',${i},T=>{T.duration=Math.max(1,+this.value||90)})"></label>
+ <h4>Titulaires</h4><div class="tj-players">${P.map((p,k)=>`<label><input type="checkbox" ${T.starters.includes(p.name)?'checked':''} onchange="tjStarter('${t}',${i},${k},this.checked)">${E(p.name)}</label>`).join('')||'Ajoute d’abord des joueurs dans l’onglet Effectif.'}</div>
+ <h4>Changements</h4>${T.subs.map((s,k)=>`<div class="tj-row"><b>${s.min}′</b> Sort : ${E(s.out)}, entre : ${E(s.in||'personne')} <button class="x" aria-label="Supprimer ce changement" onclick="tjEdit('${t}',${i},T=>{T.subs.splice(${k},1)})">×</button></div>`).join('')}
+ <div class="tj-row"><select id="tjOut" aria-label="Joueur sortant"><option value="">Sortant</option>${opts}</select><select id="tjIn" aria-label="Joueur entrant"><option value="">Personne (expulsion, blessure)</option>${opts}</select><input id="tjMin" type="number" min="0" max="130" placeholder="Minute" aria-label="Minute"><button class="b" onclick="tjAdd('${t}',${i})">Ajouter</button></div>
+ ${R.error?`<p role="alert"><b>${E(R.error)}</b></p>`:''}
+ <h4>Minutes jouées</h4>${Object.entries(R.min).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="tj-row">${E(n)} : <b>${v} min</b></div>`).join('')||'<p>Coche les titulaires pour voir les minutes.</p>'}</details>`}
+{const base=matchCodifier;matchCodifier=(t,m,i)=>base(t,m,i)+tjCard(t,m,i)}
+</script>
+<style>.ann{margin-top:12px}.ann table{width:100%;font-size:14px}.ann td,.ann th{text-align:center;padding:6px}.ann td:first-child,.ann th:first-child{text-align:left}.ann .tw{overflow-x:auto}.ann a{cursor:pointer;text-decoration:underline;font-weight:700}
+.ann .perf-bar-row{display:grid;grid-template-columns:130px 1fr 32px;gap:8px;align-items:center;margin:4px 0}.ann .perf-bar-row div{background:#8883;border-radius:4px;height:8px}.ann .perf-bar-row i{display:block;height:100%;border-radius:4px;background:#24509c}.ann h2{margin-top:12px}.ann-kpis{display:flex;flex-wrap:wrap;gap:12px 28px;margin:12px 0}.ann-kpis b{display:block;font-size:30px}.ann-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+@media print{body.ann-print *{visibility:hidden}body.ann-print .ann,body.ann-print .ann *{visibility:visible}body.ann-print .ann{position:absolute;left:0;top:0;width:100%}body.ann-print .ann button{display:none}body.ann-print .ann table{font-size:9px}}</style>
+<script>
+let annSel=null;
+const ANN_COLS=[['Buts','TIRS',/\bbut\b/i],['Passes déc.','TYPES DE PASSES',/décisive/i],['Tirs','TIRS'],['Cadrés','TIRS',/cadré|but/i],['Ballons','BALLONS TOUCHÉS'],['Passes','TYPES DE PASSES'],['Duels','DUELS'],['Intercep.','DUELS',/interception/i],['Récup.','DUELS',/récupération/i],['Jaunes','ARBITRAGE',/carton jaune/i],['Rouges','ARBITRAGE',/carton rouge/i]];
+function annMatches(t){return S[t].matches.filter(m=>{const C=m.codifier;return C&&((C.events||[]).length||(C.playerEvents||[]).length)}).sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
+function annLine(m,name){const T=m.codifier.time,min=T?tjCompute(T).min[name]||0:0,ev=(m.codifier.playerEvents||[]).filter(e=>e.player===name);
+ return{played:min>0||ev.length>0,start:!!(T&&T.starters.includes(name)),min,v:ANN_COLS.map(([,g,rx])=>perfActions(ev,g).filter(a=>!rx||a.some(e=>rx.test(String(e.label||'')))).length)}}
+function annPick(i){annSel=i;render();window.scrollTo(0,0)}
+function annPrint(){document.body.classList.add('ann-print');window.print();document.body.classList.remove('ann-print')}
+function annPlayer(t,p){const M=annMatches(t).map(m=>({m,r:annLine(m,p.name)})).filter(x=>x.r.played),ev=M.flatMap(x=>(x.m.codifier.playerEvents||[]).filter(e=>e.player===p.name));
+ const count=(g,rx)=>M.reduce((s,x)=>s+perfActions((x.m.codifier.playerEvents||[]).filter(e=>e.player===p.name),g).filter(a=>!rx||a.some(e=>rx.test(String(e.label||'')))).length,0);
+ const min=M.reduce((s,x)=>s+x.r.min,0),tit=M.filter(x=>x.r.start).length;
+ const kpis=[['Matchs',M.length],['Titularisations',tit],['Minutes',min],['Buts',count('TIRS',/\bbut\b/i)],['Passes déc.',count('TYPES DE PASSES',/décisive/i)],['Tirs',count('TIRS')]];
+ const bars=(title,g,items)=>{const v=items.map(([l,rx])=>[l,count(g,rx)]),max=Math.max(1,...v.map(x=>x[1]));return `<section class="perf-section"><header><h3>${title}</h3></header><div class="perf-bars">${v.map(([l,n])=>`<div class="perf-bar-row"><span>${l}</span><div><i style="width:${n/max*100}%"></i></div><b>${n}</b></div>`).join('')}</div></section>`};
+ return `<section class="card ann"><button class="bk-btn" onclick="annPick(null)">Retour à l’effectif</button><h2>${E(p.n?p.n+' ':'')}${E(p.name)}</h2><p>${E(p.pos||'')} ${E(t)}, saison 2026/2027</p>
+ <div class="ann-kpis">${kpis.map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+ ${M.length?`<div class="ann-grid">${bars('Tirs','TIRS',[['Cadrés',/cadré|but/i],['Hors cadre',/hors/i],['Contrés',/contré/i],['Buts',/\bbut\b/i]])}${bars('Passes','TYPES DE PASSES',[['Réussies',/réussi/i],['Vers l’avant',/avant/i],['Courtes',/courte/i],['Longues',/longue/i],['Centres',/centre/i]])}${bars('Duels et défense','DUELS',[['Offensifs',/^off$/i],['Défensifs',/^def$/i],['Aériens',/aérien/i],['Dribbles réussis',/dribble réussi/i],['Tacles',/tacle/i],['Interceptions',/interception/i],['Récupérations',/récupération/i]])}${bars('Ballons touchés','BALLONS TOUCHÉS',[['Pied droit',/droit/i],['Pied gauche',/gauche/i],['Tête',/tête/i]])}${bars('Arbitrage','ARBITRAGE',[['Cartons jaunes',/jaune/i],['Cartons rouges',/rouge/i],['Fautes commises',/commise/i],['Fautes subies',/subi/i]])}</div>
+ <h3>Match par match</h3><div class="tw"><table><tr><th>Match</th><th>Min</th>${ANN_COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${M.map(({m,r})=>`<tr><td>${E(m.date)} ${E(m.opp)}${r.start?' (tit.)':''}</td><td>${r.min||'?'}</td>${r.v.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`:'<p>Ce joueur n’a encore aucun match codifié.</p>'}
+ <p><button class="b" onclick="annPrint()">Imprimer ou enregistrer en PDF</button></p></section>`}
+function annHTML(t){const M=annMatches(t),P=S[t].players||[],head=ANN_COLS.map(c=>`<th>${c[0]}</th>`).join(''),cells=v=>v.map(x=>`<td>${x}</td>`).join('');
+ let w=0,n=0,l=0,bp=0,bc=0;M.forEach(m=>{const a=+m.sf||0,b=+m.sa||0;bp+=a;bc+=b;a>b?w++:a<b?l++:n++});
+ const miss=M.filter(m=>!m.codifier.time||!m.codifier.time.starters.length).length,p=annSel!=null&&P[annSel];
+ let body;
+ if(p)return annPlayer(t,p);
+ {const rows=P.map((q,k)=>{const L=M.map(m=>annLine(m,q.name)).filter(r=>r.played),timed=L.filter(r=>r.min),min=timed.reduce((s,r)=>s+r.min,0),sum=(A,j)=>A.reduce((s,r)=>s+r.v[j],0);
+   return{q,k,j:L.length,tit:L.filter(r=>r.start).length,min,v:ANN_COLS.map((c,j)=>sum(L,j)),p90:ANN_COLS.map((c,j)=>min?(sum(timed,j)*90/min).toFixed(1):'–')}}).sort((a,b)=>b.min-a.min||b.j-a.j);
+  const table=(title,key)=>`<h3>${title}</h3><div class="tw"><table><tr><th>Joueur</th><th>Matchs</th><th>Titul.</th><th>Min</th>${head}</tr>${rows.map(r=>`<tr><td><a href="#" onclick="annPick(${r.k});return false">${E(r.q.name)}</a></td><td>${r.j}</td><td>${r.tit}</td><td>${r.min}</td>${cells(r[key])}</tr>`).join('')}</table></div>`;
+  body=table('Totaux de la saison','v')+table('Moyennes pour 90 minutes','p90')}
+ return `<section class="card ann"><h2>Rapport annuel ${E(t)}, saison 2026/2027</h2><p><b>${M.length}</b> match(s) codifié(s) : ${w} victoire(s), ${n} nul(s), ${l} défaite(s). Buts : ${bp} pour, ${bc} contre.</p>${miss?`<p role="alert">${miss} match(s) sans temps de jeu renseigné : minutes et moyennes incomplètes.</p>`:''}${M.length?body:'<p>Aucun match codifié pour le moment.</p>'}<p><button class="b" onclick="annPrint()">Imprimer ou enregistrer en PDF</button></p></section>`}
+{const base=render;let team=null;render=function(){base();if(team!==curTeam||view!=='effectif'){annSel=null;team=curTeam}if(view!=='effectif'||PLAYER_DATA)return;const app=document.getElementById('app');
+ if(annSel!=null&&S[curTeam].players[annSel]){app.innerHTML=annHTML(curTeam);return}
+ app.querySelectorAll('.tw tr').forEach(tr=>{const c=tr.cells[1],k=S[curTeam].players.findIndex(q=>c&&q.name===c.textContent);if(k>=0)c.innerHTML=`<a href="#" style="font-weight:700;text-decoration:underline" onclick="annPick(${k});return false">${E(c.textContent)}</a>`});
+ app.insertAdjacentHTML('beforeend',annHTML(curTeam))}}
+if(view==='effectif')render();
+</script>
+<style>.ann-avis{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.ann-avis label{display:block;font-weight:700;margin-top:8px}.ann-avis textarea{width:100%;box-sizing:border-box;min-height:76px;font:inherit;padding:8px;field-sizing:content}</style>
+<script>
+{const add=(g,b)=>{const x=COD_PLAYER_GROUPS.find(y=>y.name===g);b.forEach(n=>{if(!x.buttons.includes(n))x.buttons.splice(1,0,n)})};add('TYPES DE PASSES',['RATÉE']);add('DUELS',['PERDU','GAGNÉ'])}
+// Seuls les matchs où un échec a été codé comptent : les anciens matchs donneraient sinon un faux 100 %
+function annRate(t,name,group,ok,ko){let a=0,b=0,n=0;annMatches(t).forEach(m=>{const all=m.codifier.playerEvents||[];const isNew=e=>e.group===group&&(ko.test(e.label)||(group==="DUELS"&&ok.test(e.label)));if(!all.some(isNew))return;
+ const L=perfActions(all.filter(e=>e.player===name),group),w=L.filter(x=>x.some(e=>ok.test(e.label))).length,l=L.filter(x=>x.some(e=>ko.test(e.label))&&!x.some(e=>ok.test(e.label))).length;if(w+l){a+=w;b+=l;n++}});
+ return a+b?{pct:Math.round(100*a/(a+b))+' %',info:`${a} sur ${a+b}, ${n} match(s)`}:{pct:'–',info:'pas encore codé'}}
+function annNote(t,k,period,field,value){const name=S[t].players[k].name,B=S[t].bilans=S[t].bilans||{},p=B[name]=B[name]||{};p[period]=p[period]||{};p[period][field]=value;save()}
+{const base=annPlayer;annPlayer=(t,p)=>{const k=S[t].players.indexOf(p),saved=((S[t].bilans||{})[p.name])||{};
+ const rates=[['Passes réussies',annRate(t,p.name,'TYPES DE PASSES',/^réussi/i,/^ratée$/i)],['Duels gagnés',annRate(t,p.name,'DUELS',/^gagné$/i,/^perdu$/i)]];
+ const block=`<div class="ann-kpis">${rates.map(([l,r])=>`<div><b>${r.pct}</b><span>${l}<br><small>${r.info}</small></span></div>`).join('')}</div>`;
+ const avis=`<h3>Avis du staff</h3><div class="ann-avis">${[['mid','Mi-saison'],['fin','Fin de saison']].map(([per,title])=>`<div><h4>${title}</h4>${[['forts','Points forts'],['axes','Axes de travail'],['objectifs','Objectifs']].map(([f,l])=>`<label>${l}<textarea onchange="annNote('${t}',${k},'${per}','${f}',this.value)">${E((saved[per]||{})[f]||'')}</textarea></label>`).join('')}</div>`).join('')}</div>`;
+ return base(t,p).replace('<div class="ann-grid">',()=>block+'<div class="ann-grid">').replace('<p><button class="b" onclick="annPrint()">',m=>avis+m)}}
+</script>
+<style>.uf h3{margin:24px 0 8px;border-bottom:3px solid #F2C200;padding-bottom:4px}.uf>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.uf .s{border:1px solid #8884;border-radius:10px;padding:12px}.uf b{display:block;font-size:28px}.uf .k b{font-size:44px}.uf small{display:block;opacity:.7}</style>
+<script>
+{const base=annPlayer;annPlayer=(t,p)=>{const html=base(t,p),end=Math.max(html.indexOf('<h3>Match par match</h3>'),html.indexOf('<p>Ce joueur n’a encore')),start=html.indexOf('<div class="ann-kpis">');if(end<0)return html;
+ const M=annMatches(t).map(m=>({m,r:annLine(m,p.name)})).filter(x=>x.r.played),n=M.length,min=M.reduce((s,x)=>s+x.r.min,0),timed=M.filter(x=>x.r.min).length;
+ const acts=(m,g)=>perfActions((m.codifier.playerEvents||[]).filter(e=>e.player===p.name),g),has=(a,rx)=>a.some(e=>rx.test(String(e.label||'')));
+ const c=(g,...rx)=>M.reduce((s,x)=>s+acts(x.m,g).filter(a=>rx.every(r=>has(a,r))).length,0);
+ // réussites sur tentatives, uniquement sur les matchs où les échecs sont codés
+ const ratio=(g,type,ok,ko)=>{let a=0,b=0;M.forEach(x=>{if(!(x.m.codifier.playerEvents||[]).some(e=>e.group===g&&ko.test(e.label)))return;acts(x.m,g).filter(v=>!type||has(v,type)).forEach(v=>{if(has(v,ok))a++,b++;else if(has(v,ko))b++})});return b?`${a}/${b}`:'–'};
+ const P=['TYPES DE PASSES'],ok=/^réussi/i,ko=/^ratée$/i,avg=v=>n?`${(v/n).toFixed(2).replace('.',',')} par match`:'';
+ const card=([l,v,sub])=>`<div class="s"><b>${v}</b>${l}${sub?`<small>${sub}</small>`:''}</div>`;
+ const tot=(l,v)=>[l,v,avg(v)];
+ const sec=(title,items,cls='')=>`<h3>${title}</h3><div class="${cls}">${items.map(card).join('')}</div>`;
+ const goal=rx=>c('TIRS',/^but/i,rx),rate=(g,a,b)=>annRate(t,p.name,g,a,b);
+ const body=`<div class="uf">${sec('Statistiques clés',[['Matchs joués',n,''],['Minutes jouées',min,timed?`${Math.round(min/timed)} par match`:''],tot('Buts',c('TIRS',/^but/i)),tot('Tirs',c('TIRS')),tot('Passes décisives',c(P[0],/décisive/i)),['Précision des passes',rate(P[0],ok,ko).pct,''],['Duels gagnés',rate('DUELS',/^gagné$/i,/^perdu$/i).pct,'']],'k')}
+ ${sec('Attaque',[['Buts du pied droit',goal(/droit/i)],['Buts du pied gauche',goal(/gauche/i)],['Buts de la tête',goal(/tête/i)],['Buts sur penalty',c('TIRS',/pénalty/i)],['Buts sur corner',c('TIRS',/but corner/i)],tot('Tirs cadrés',c('TIRS',/cadré|^but/i)),['Tirs hors cadre',c('TIRS',/hors/i)],['Tirs contrés',c('TIRS',/contré/i)],['Dribbles réussis',`${c('DUELS',/dribble réussi/i)}/${c('DUELS',/dribble/i)}`]])}
+ ${sec('Distribution',[['Passes réussies',ratio(P[0],null,ok,ko)],['Passes courtes réussies',ratio(P[0],/courte/i,ok,ko)],['Passes longues réussies',ratio(P[0],/longue/i,ok,ko)],['Passes vers l’avant réussies',ratio(P[0],/avant/i,ok,ko)],['Centres réussis',ratio(P[0],/centre/i,ok,ko)],tot('Ballons touchés',c('BALLONS TOUCHÉS'))])}
+ ${sec('Défense',[tot('Ballons récupérés',c('DUELS',/récupération/i)),tot('Interceptions',c('DUELS',/interception/i)),tot('Tacles',c('DUELS',/tacle/i)),tot('Duels défensifs',c('DUELS',/^def$/i)),tot('Duels aériens',c('DUELS',/aérien/i))])}
+ ${sec('Discipline',[['Cartons jaunes',c('ARBITRAGE',/jaune/i)],['Cartons rouges',c('ARBITRAGE',/rouge/i)],tot('Fautes commises',c('ARBITRAGE',/commise/i)),tot('Fautes obtenues',c('ARBITRAGE',/subi/i))])}</div>`;
+ return html.slice(0,start)+body+html.slice(end)}}
+</script>
+<style>
+.ef-pos{display:flex;align-items:baseline;gap:10px;margin:22px 0 10px;font:800 24px 'Barlow Condensed',sans-serif;color:inherit}.ef-pos:after{content:"";flex:1;height:3px;background:#F2C200}
+.ef-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.ef-card{position:relative;overflow:hidden;background:linear-gradient(150deg,#1d3a75,#0c1833 70%);color:#fff;border-radius:14px;border-bottom:5px solid #F2C200}
+.ef-card .open{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:14px}
+.ef-card .num{font:800 64px/1 'Barlow Condensed',sans-serif;color:#F2C200}.ef-card .nom{display:block;font:800 26px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;margin:6px 0 10px;overflow-wrap:anywhere}
+.ef-card .st{display:flex;gap:14px;font-size:13px;opacity:.85}.ef-card .st b{display:block;font-size:20px}
+.ef-card .del{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:0;background:#ffffff1f;color:#fff;cursor:pointer}
+.ef-card:focus-within,.ef-card:hover{box-shadow:0 0 0 3px #F2C200}
+.ann table th{background:#0c1833;color:#fff}.ann table tr:nth-child(even) td{background:#24509c14}
+.ann-head{background:linear-gradient(110deg,#0c1833,#1d3a75);color:#fff;border-radius:14px;border-bottom:6px solid #F2C200;padding:18px 22px;margin-top:12px;display:flex;align-items:center;gap:22px}
+.ann-head .num{font:800 96px/1 'Barlow Condensed',sans-serif;color:#F2C200}.ann .ann-head h2{margin:0;color:#fff;font:800 44px/1.05 'Barlow Condensed',sans-serif;overflow-wrap:anywhere}.ann-head p{margin:4px 0 0;color:#fff}
+.uf .k .s{background:#0c1833;color:#fff;border-color:#0c1833}.uf .k .s b{color:#F2C200}
+.ann,.ef-card{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+</style>
+<script>
+async function efDel(t,k){if(await askConfirm('Supprimer '+S[t].players[k].name+' de l’effectif ?'))del(t,'players',k)}
+function efCards(t){const P=S[t].players,M=annMatches(t),order=[...POS,...P.map(p=>p.pos||'Sans poste')];
+ return [...new Set(order)].map(pos=>{const L=P.map((p,k)=>({p,k})).filter(x=>(x.p.pos||'Sans poste')===pos);if(!L.length)return'';
+  return `<h3 class="ef-pos">${E(pos)} <small>${L.length}</small></h3><div class="ef-grid">${L.map(({p,k})=>{const R=M.map(m=>annLine(m,p.name)).filter(r=>r.played),sum=f=>R.reduce((s,r)=>s+f(r),0);
+   return `<article class="ef-card"><button class="open" onclick="annPick(${k})"><span class="num">${E(p.n||'–')}</span><span class="nom">${E(p.name)}</span><span class="st"><span><b>${R.length}</b>matchs</span><span><b>${sum(r=>r.min)}</b>minutes</span><span><b>${sum(r=>r.v[0])}</b>buts</span></span></button><button class="del" aria-label="Supprimer ${E(p.name)}" onclick="efDel('${t}',${k})">×</button></article>`}).join('')}</div>`}).join('')}
+{const base=render;render=function(){base();if(view!=='effectif'||PLAYER_DATA)return;const t=curTeam,app=document.getElementById('app'),p=annSel!=null&&S[t].players[annSel];
+ if(p){const h=app.querySelector('.ann h2');if(h){const sub=h.nextElementSibling;const d=document.createElement('div');d.className='ann-head';d.innerHTML=`<span class="num">${E(p.n||'')}</span><div><h2>${E(p.name)}</h2><p>${E(p.pos||'')} ${E(t)}, saison 2026/2027</p></div>`;h.replaceWith(d);sub.remove()}return}
+ const old=[...app.querySelectorAll('.tw')].find(x=>!x.closest('.ann'));if(old&&S[t].players.length)old.outerHTML=efCards(t)}}
+if(view==='effectif')render();
+</script>
 </body></html>
