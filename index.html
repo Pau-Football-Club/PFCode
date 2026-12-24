@@ -2384,7 +2384,7 @@ const _rec=window.rec;window.rec=function(t){const r=_rec(t);if(openedMatch!==nu
  return recView==='list'?r+compareCard(t):r};
 window.staffPage=function(t,i){const m=S[t].matches[i],d=metrics(m),w=window.open('','_blank');if(!w){toast('Le navigateur a bloqué la fenêtre : autorisez les pop-ups.','err');return}
  const sc=empty(m.sf)||empty(m.sa)?'':m.sf+' – '+m.sa;
- w.document.write('<!doctype html><meta charset="utf-8"><title>Synthèse '+esc(m.opp)+'</title><style>body{font:15px system-ui,sans-serif;margin:24px;color:#111}h1{margin:0 0 4px;font-size:22px}table{border-collapse:collapse;width:100%;margin-top:16px}td,th{border:1px solid #bbb;padding:8px 10px;text-align:center}th{background:#102b4b;color:#fff}td:first-child{text-align:left}@page{size:A4;margin:12mm}</style><h1>'+esc(t)+' · '+esc(m.home?'Domicile':'Extérieur')+' contre '+esc(m.opp)+'</h1><div>'+esc(m.comp||'')+' · '+esc(m.date)+(sc?' · Score '+sc:'')+'</div><table><tr><th></th><th>Pau FC</th><th>Adversaire</th></tr>'+Object.keys(KIN).map(k=>'<tr><td>'+LBL[k]+'</td><td>'+d[k][0]+'</td><td>'+d[k][1]+'</td></tr>').join('')+'</table><script>onload=function(){print()}<\/script>');w.document.close()};
+ w.document.write('<!doctype html><meta charset="utf-8"><title>Synthèse '+esc(m.opp)+'</title><style>body{font:15px system-ui,sans-serif;margin:24px;color:#111}h1{margin:0 0 4px;font-size:22px}table{border-collapse:collapse;width:100%;margin-top:16px}td,th{border:1px solid #bbb;padding:8px 10px;text-align:center}th{background:#102b4b;color:#fff}td:first-child{text-align:left}@page{size:A4;margin:12mm}</style><h1>'+esc(t)+' · '+esc(m.home?'Domicile':'Extérieur')+' contre '+esc(m.opp)+'</h1><div>'+esc(m.comp||'')+' · '+esc(m.date)+(sc?' · Score '+sc:'')+'</div><table><tr><th></th><th>Pau FC</th><th>Adversaire</th></tr>'+Object.keys(KIN).map(k=>'<tr><td>'+LBL[k]+'</td><td>'+d[k][0]+'</td><td>'+d[k][1]+'</td></tr>').join('')+xgRow(m)+'</table>'+xgNote(m)+'<script>onload=function(){print()}<\/script>');w.document.close()};
 })();
 </script>
 
@@ -2813,5 +2813,42 @@ function xgPanel(){document.getElementById('xgPick')?.remove();document.querySel
   if(reportSubtab==='player'){const C=codState(m),name=C.reportPlayer||C.selectedPlayer||(S[curTeam].players||[]).map(p=>p.name).sort((a,b)=>a.localeCompare(b,'fr'))[0],x=xgPlayer(m,name);app.querySelector('.perf-report')?.insertAdjacentHTML('beforeend',`<section class="perf-section"><header><h3>xG estimés</h3></header><p><b>${xgFmt(x)}</b> sur ${x.shots} tir(s)${x.missing?`, dont ${x.missing} sans zone`:''}</p></section>`)}}
  if(view==='effectif'&&annSel!=null){const p=S[curTeam].players[annSel],k=app.querySelector('.uf .k');if(p&&k&&!/gardien/i.test(p.pos||'')){const x=annMatches(curTeam).reduce((s,q)=>{const r=xgPlayer(q,p.name);return{total:s.total+r.total,shots:s.shots+r.shots,missing:s.missing+r.missing}},{total:0,shots:0,missing:0});k.insertAdjacentHTML('beforeend',`<div class="s"><b>${xgFmt(x)}</b>xG estimés${x.missing?`<small>${x.missing} tir(s) sans zone</small>`:''}</div>`)}}}}
 if(view==='code'||view==='rapport')render();
+</script>
+<script>
+// xG : synthèse staff, courbe cumulée du match, bilan saison (utilise xgTeam, xgShots, xgOf)
+function xgTxt(x){return xgFmt(x)+(x.missing&&x.shots>x.missing?' *':'')}
+function xgRow(m){return hasCode(m)?'<tr><td>xG estimés</td><td>'+xgTxt(xgTeam(m,'pau'))+'</td><td>'+xgTxt(xgTeam(m,'opp'))+'</td></tr>':''}
+function xgNote(m){if(!hasCode(m))return '';const n=xgTeam(m,'pau').missing+xgTeam(m,'opp').missing;return n?'<p>* xG incomplets : '+n+' tir(s) sans zone.</p>':''}
+function xgCurve(m){const L=xgShots(m).filter(e=>xgOf(e)!==null).sort((a,b)=>(a.period||1)-(b.period||1)||a.sec-b.sec);if(!L.length)return '';
+ const min=e=>{const v=e.sec/60+(e.period===2?45:0);return e.period===2?v:Math.min(v,45)};
+ const end=Math.max(90,...L.map(min)),tot=s=>L.filter(e=>(e.side||'pau')===s).reduce((n,e)=>n+xgOf(e),0),top=Math.max(.5,tot('pau'),tot('opp'))*1.1;
+ const X=v=>36+v/end*550,Y=v=>190-v/top*175;
+ const line=(s,c)=>{let y=0,d='M'+X(0)+' '+Y(0),dots='';L.filter(e=>(e.side||'pau')===s).forEach(e=>{d+=' H'+X(min(e));y+=xgOf(e);d+=' V'+Y(y);const g=e.kind==='cpa_goal'||/^but/.test(e.outcome||'');dots+=`<circle cx="${X(min(e))}" cy="${Y(y)}" r="${g?6:2.5}" fill="${c}"><title>${Math.floor(min(e))}′ : ${xgOf(e).toFixed(2)} xG${g?' (but)':''}</title></circle>`});return `<path d="${d} H${X(end)}" fill="none" stroke="${c}" stroke-width="2.5"/>${dots}`};
+ const txt=(x,y,t)=>`<text x="${x}" y="${y}" font-size="11" fill="#64748b" text-anchor="middle">${t}</text>`;
+ return `<section class="perf-section xg-curve"><header><h3>xG cumulés</h3></header><svg viewBox="0 0 600 210" style="width:100%;height:auto" role="img" aria-label="Courbe des xG cumulés">${[0,.5,1].map(k=>`<line x1="36" x2="586" y1="${Y(top*k)}" y2="${Y(top*k)}" stroke="#e5e9f0"/>`+txt(18,Y(top*k)+4,(top*k).toFixed(1).replace('.',','))).join('')}${[0,15,30,45,60,75,90].map(v=>txt(X(v),206,v+'′')).join('')}${line('pau','#E5C33C')}${line('opp','#2F72E4')}${['pau','opp'].map(k=>`<text x="586" y="${Y(tot(k))-6}" font-size="13" font-weight="700" fill="#14213d" text-anchor="end">${tot(k).toFixed(2).replace('.',',')}</text>`).join('')}</svg><p class="mu"><b style="color:#B8960F">Pau FC</b> · <b style="color:#2F72E4">${E(m.opp||'Adversaire')}</b> · gros point = but${xgNote(m)?' · courbe incomplète (tirs sans zone)':''}</p></section>`}
+function xgCompare(m){const ev=(m.codifier&&m.codifier.events)||[];if(!ev.length)return '';
+ const S2=s=>ev.filter(e=>(e.side||'pau')===s),P=S2('pau'),O=S2('opp');
+ const n=f=>[P.filter(f).length,O.filter(f).length],k=(...K)=>n(e=>K.includes(e.kind));
+ // null = action jamais codée sur ce match
+ const opt=v=>v[0]+v[1]?v:[null,null];
+ const goal=e=>e.kind!=='shot_result'&&(e.kind==='goal'||e.kind==='cpa_goal'||/^but/.test(e.outcome||''));
+ const G=n(goal),score=played(m)?[+m.sf,+m.sa]:G;
+ const dur=L=>L.filter(e=>e.kind==='possession_start'&&e.closed).reduce((t,e)=>t+(+e.duration||0),0),dp=dur(P),dq=dur(O),D=dp+dq,pc=D?Math.round(dp/D*100):null;
+ const X=['pau','opp'].map(s=>{const x=xgTeam(m,s);return x.shots>x.missing?+x.total.toFixed(2):null});
+ const rows=[['Buts',score],['xG (buts attendus)',X],['Tirs',k('shot','goal')],['Tirs cadrés',n(e=>e.kind==='goal'||e.kind==='shot'&&(['cadre','but'].includes(String(e.detail||'').toLowerCase())||['arret','but','but_penalty'].includes(e.outcome)))],['Centres',k('cross')],['Récupérations',k('recovery','block_recovery')],['Possession (%)',[pc,pc===null?null:100-pc]],['Corners',k('corner')],['Coups francs',k('freekick')],['Fautes commises',opt(n(e=>/^ref_(foul|faute)/.test(e.kind)))],['Hors-jeu',opt(n(e=>e.kind==='ref_offside'))],['Sorties de balle',opt(k('sdb_zone'))]];
+ const f=v=>v===null?'—':String(v).replace('.',','),b=(w,c)=>`<i style="width:${w}%;background:${c}"></i>`;
+ const line=([l,[a,c]])=>{const t=(a||0)+(c||0);return `<div style="display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:end;padding:5px 0;font-weight:700"><b>${f(a)}</b><div style="text-align:center"><small class="mu">${l.toUpperCase()}</small><span style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:#e9edf5">${t?b((a||0)/t*100,'#E5C33C')+b((c||0)/t*100,'#2F72E4'):''}</span></div><b style="text-align:right">${f(c)}</b></div>`};
+ const hms=v=>{v=Math.round(v);return Math.floor(v/3600)+':'+String(Math.floor(v/60)%60).padStart(2,'0')+':'+String(v%60).padStart(2,'0')};
+ const last={};ev.forEach(e=>last[e.period||1]=Math.max(last[e.period||1]||0,e.sec||0));const T=Object.values(last).reduce((x,y)=>x+y,0);
+ return `<section class="perf-section" style="-webkit-print-color-adjust:exact;print-color-adjust:exact"><header><h3>Comparatif</h3></header>${rows.filter(r=>r[1][0]!==null||r[1][1]!==null).map(line).join('')}${D?`<p><b>BALLON IN PLAY ${hms(D)}</b><br><span class="mu">${T?Math.round(D/T*100)+' % du temps de jeu ('+hms(T)+') · ':''}Pau ${hms(dp)} · Adv. ${hms(dq)}</span></p>`:''}</section>`}
+function xgSeason(t){const R=S[t].matches.filter(m=>played(m)&&hasCode(m)).sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(m=>({m,p:xgTeam(m,'pau'),o:xgTeam(m,'opp')}));
+ if(!R.length)return '<h3>xG sur la saison</h3><p class="mu">Aucun match joué et codifié.</p>';
+ const F=R.filter(r=>!r.p.missing&&!r.o.missing&&r.p.shots+r.o.shots>0),f=v=>v.toFixed(2).replace('.',','),av=g=>F.length?f(F.reduce((n,r)=>n+g(r),0)/F.length):'—';
+ const kpi=(v,l)=>`<div class="card"><div class="big">${v}</div><div class="mu">${l}</div></div>`,c=v=>`<td class="c">${v}</td>`;
+ return `<h3>xG sur la saison</h3><p class="mu">Moyennes sur ${F.length} match(s) complet(s) parmi ${R.length} joué(s) et codifié(s).</p><div class="grid">${kpi(av(r=>r.p.total),'xG pour par match')}${kpi(av(r=>+r.m.sf),'buts marqués, mêmes matchs')}${kpi(av(r=>r.o.total),'xG contre par match')}${kpi(av(r=>+r.m.sa),'buts encaissés, mêmes matchs')}</div><div class="tw"><table><tr><th>Match</th><th class="c">Score</th><th class="c">xG pour</th><th class="c">xG contre</th></tr>${R.map(r=>`<tr><td>${E(r.m.opp)}</td>${c(E(r.m.sf)+' – '+E(r.m.sa))}${c(xgTxt(r.p))}${c(xgTxt(r.o))}</tr>`).join('')}</table></div><p class="mu">* incomplet (tirs sans zone), exclu des moyennes.</p>`}
+{const se=statEquipe;statEquipe=t=>se(t)+xgSeason(t);
+// on enrichit le rapport lui-même : vaut pour tous les écrans qui l'affichent
+const team=matchPerformanceReport;matchPerformanceReport=(t,m,i)=>team(t,m,i).replace('<div class="perf-grid">',x=>xgCompare(m)+xgCurve(m)+x)}
+if(view!=='home')render();
 </script>
 </body></html>
