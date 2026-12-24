@@ -2783,4 +2783,35 @@ function fmSheet(t,m){const T=codState(m).time;if(!T||!T.starters.length)return'
  const base=render;render=function(){base();const r=document.querySelector('#app .perf-report'),x=document.querySelector('#app .fm');if(r&&x)r.appendChild(x)}}
 if(view==='rapport')render();
 </script>
+<style>
+.xg-pick{position:fixed;right:8px;bottom:8px;z-index:900;width:min(440px,calc(100vw - 16px));background:#0c1833;color:#fff;border:3px solid #F2C200;border-radius:12px;padding:10px;box-sizing:border-box}
+.xg-map{position:relative;height:290px;background:#28723c;border-top:3px solid #fff;margin:8px 0}.xg-map button{position:absolute;box-sizing:border-box;border:1px solid #fff;background:#0003;color:#fff;cursor:pointer;padding:0}
+.xg-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.xg-row button,.xg-row label{min-height:36px;padding:0 10px;display:flex;align-items:center;gap:6px}.xg-fill{margin:8px 0;min-height:40px}
+</style>
+<script>
+// Valeurs indicatives par zone de tir (mêmes numéros que la codification Joueur), ajustables ici
+const XG_ZONE={2:.40,1:.28,3:.28,5:.20,4:.14,6:.14,8:.09,7:.07,9:.07,10:.07,13:.07,11:.06,14:.06,12:.04,15:.04,17:.03,19:.03,20:.03,16:.02,18:.02},XG_PEN=.76,XG_HEAD=.6;
+let xgHead=false,xgFill=false;
+function xgVal(z,head){return z==='pen'?XG_PEN:(XG_ZONE[z]||0)*(head?XG_HEAD:1)}
+// Un BUT CPA précédé d'un tir codé ne compte pas deux fois
+function xgShots(m){const ev=(codState(m).events||[]);return ev.filter(e=>e.kind==='shot'||e.kind==='cpa_goal'&&!ev.some(s=>s.kind==='shot'&&(s.side||'pau')===(e.side||'pau')&&s.period===e.period&&e.sec-s.sec>=0&&e.sec-s.sec<=15))}
+function xgOf(e){return e.outcome==='but_penalty'?XG_PEN:e.xz?xgVal(e.xz,e.head):null}
+function xgTeam(m,side){const L=xgShots(m).filter(e=>(e.side||'pau')===side);return{total:L.reduce((s,e)=>s+(xgOf(e)||0),0),shots:L.length,missing:L.filter(e=>xgOf(e)===null).length}}
+function xgPlayer(m,name){let total=0,shots=0,missing=0;perfActions((m.codifier?.playerEvents||[]).filter(e=>e.player===name),'TIRS').forEach(a=>{const L=a.map(e=>String(e.label||'')),z=L.map(l=>l.match(/^zone\s*(\d+)$/i)).find(Boolean),pen=L.some(l=>/pénalty/i.test(l));shots++;if(pen)total+=XG_PEN;else if(z)total+=xgVal(+z[1],L.some(l=>/tête/i.test(l)));else missing++});return{total,shots,missing}}
+const xgFmt=x=>x.shots&&x.shots>x.missing?x.total.toFixed(2).replace('.',','):'—';
+function xgSet(id,z){const m=S[curTeam].matches[curMatch],e=codState(m).events.find(x=>x.id===id);if(!e)return;if(z===null)e.xzSkip=true;else{e.xz=z;e.head=xgHead}xgHead=false;save();render()}
+function xgPanel(){document.getElementById('xgPick')?.remove();document.querySelector('.xg-fill')?.remove();if(view!=='code'||curMatch==null)return;const m=S[curTeam].matches[curMatch];if(!m||codState(m).subtab==='player')return;
+ const miss=xgShots(m).filter(e=>xgOf(e)===null),fresh=miss.filter(e=>!e.xzSkip&&Date.now()-Date.parse(e.createdAt||0)<60000),e=xgFill?miss[0]:fresh[fresh.length-1];
+ if(!e){xgFill=false;const board=document.querySelector('.cod-board'),card=board&&board.closest('.card,section');if(miss.length&&card)card.insertAdjacentHTML('afterbegin',`<button class="b xg-fill" onclick="xgFill=true;render()">Compléter les zones de tir (${miss.length})</button>`);return}
+ const mm=Math.floor(e.sec/60)+(e.period===2?45:0);
+ document.body.insertAdjacentHTML('beforeend',`<div class="xg-pick" id="xgPick" role="group" aria-label="Zone du tir"><b>D’où est parti le tir ? ${E((e.side||'pau')==='opp'?m.opp||'Adversaire':curTeam)}, ${mm}′</b>
+ <div class="xg-map">${COD_SHOT_ZONES.map(([z,x,y,w,h])=>`<button style="left:${x}%;top:${(y-6)/.56}%;width:${w}%;height:${h/.56}%" aria-label="Zone ${z}" onclick="xgSet('${e.id}',${z})">${z}</button>`).join('')}</div>
+ <div class="xg-row"><label><input type="checkbox" ${xgHead?'checked':''} onchange="xgHead=this.checked">De la tête</label><button onclick="xgSet('${e.id}','pen')">Penalty</button><button onclick="xgFill=false;xgSet('${e.id}',null)">Passer</button></div></div>`)}
+{const base=render;render=function(){base();xgPanel();if(view!=='rapport'&&view!=='effectif')return;const app=document.getElementById('app'),m=curMatch!=null&&S[curTeam].matches[curMatch];
+ if(view==='rapport'&&m){const three=app.querySelector('.perf-three');if(reportSubtab==='team'&&three){const a=xgTeam(m,'pau'),b=xgTeam(m,'opp'),d=three.lastElementChild.cloneNode(true),v=d.querySelectorAll('.perf-pair b');d.querySelector('small').textContent='xG estimés';if(v.length===2){v[0].textContent=xgFmt(a);v[1].textContent=xgFmt(b)}three.appendChild(d);
+   if(a.missing+b.missing)three.insertAdjacentHTML('afterend',`<p class="mu">${a.missing+b.missing} tir(s) sans zone : xG incomplets.</p>`)}
+  if(reportSubtab==='player'){const C=codState(m),name=C.reportPlayer||C.selectedPlayer||(S[curTeam].players||[]).map(p=>p.name).sort((a,b)=>a.localeCompare(b,'fr'))[0],x=xgPlayer(m,name);app.querySelector('.perf-report')?.insertAdjacentHTML('beforeend',`<section class="perf-section"><header><h3>xG estimés</h3></header><p><b>${xgFmt(x)}</b> sur ${x.shots} tir(s)${x.missing?`, dont ${x.missing} sans zone`:''}</p></section>`)}}
+ if(view==='effectif'&&annSel!=null){const p=S[curTeam].players[annSel],k=app.querySelector('.uf .k');if(p&&k&&!/gardien/i.test(p.pos||'')){const x=annMatches(curTeam).reduce((s,q)=>{const r=xgPlayer(q,p.name);return{total:s.total+r.total,shots:s.shots+r.shots,missing:s.missing+r.missing}},{total:0,shots:0,missing:0});k.insertAdjacentHTML('beforeend',`<div class="s"><b>${xgFmt(x)}</b>xG estimés${x.missing?`<small>${x.missing} tir(s) sans zone</small>`:''}</div>`)}}}}
+if(view==='code'||view==='rapport')render();
+</script>
 </body></html>
