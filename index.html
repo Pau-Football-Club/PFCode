@@ -1001,7 +1001,7 @@ function render(){
  if(view==='home'){if(tm)tm.innerHTML='';document.getElementById('app').innerHTML=homeMarkup(t,ms);return}
  if(view==='effectif'){if(tm)tm.innerHTML='';const src=document.querySelector('.crest')?.src||'';document.getElementById('app').innerHTML=`<div class="home"><div class="h-hero" style="border-left:8px solid ${TCOL[t]}"><img src="${src}" alt=""><div><h2>${t} · Effectif</h2><div class="h-date">Gestion des joueurs · Saison 2026/2027</div></div></div><div class="card" style="margin-top:12px"><p class="mu" style="margin:0">Ajoute les joueurs de cette équipe avec leur numéro et leur poste. Ils seront ensuite disponibles dans la sélection de la codification individuelle de chaque match.</p></div>${eff(t)}</div>`;return}
  if(tm){if(view==='rapport'){tm.innerHTML=`<button class="bk-btn ${reportSubtab==='team'?'on':''}" title="Rapport de performance collective" onclick="setReportSubtab('team')">ÉQUIPE</button><button class="bk-btn ${reportSubtab==='player'?'on':''}" title="Rapport de performance individuelle" onclick="setReportSubtab('player')">JOUEUR</button>`}else if(view==='code'&&curMatch!=null&&ms[curMatch]){const C=codState(ms[curMatch]),mode=C.mode||'code',sel=(C.sorterSelection||[]).length;
-  tm.innerHTML=`<button class="bk-btn ${C.subtab==='team'?'on':''}" title="Codification collective" onclick="codSetSubtab('${t}',${curMatch},'team')">ÉQUIPE</button><button class="bk-btn ${C.subtab==='player'?'on':''}" title="Codification individuelle" onclick="codSetSubtab('${t}',${curMatch},'player')">JOUEUR</button><button class="bk-btn ${mode==='code'?'on':''}" title="Mode CODE : le chronomètre tourne et chaque action est enregistrée" onclick="codSetMode('${t}',${curMatch},'code')">▶ CODE</button><button class="bk-btn ${mode==='edition'?'on':''}" title="Mode ÉDITION : chronomètre en pause, pour corriger les séquences" onclick="codSetMode('${t}',${curMatch},'edition')">✎ ÉDITION</button><button class="bk-btn" title="Trieur : ouvrir le tri des actions (en mode ÉDITION, y envoyer les marqueurs sélectionnés)" aria-label="Trieur" onclick="codTrieur('${t}',${curMatch})"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" opacity=".35"/><circle cx="7" cy="6" r="2.2" fill="currentColor" stroke="none"/><rect x="11" y="9.8" width="8" height="4.4" rx="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="2.2" fill="currentColor" stroke="none"/></svg><span>Trieur</span>${sel?`<b class="cnt">${sel}</b>`:''}</button>`}else tm.innerHTML=''}
+  tm.innerHTML=`<button class="bk-btn ${C.subtab==='team'?'on':''}" title="Codification collective" onclick="codSetSubtab('${t}',${curMatch},'team')">ÉQUIPE</button><button class="bk-btn ${C.subtab==='player'?'on':''}" title="Codification individuelle" onclick="codSetSubtab('${t}',${curMatch},'player')">JOUEUR</button><button class="bk-btn ${mode==='code'?'on':''}" title="Mode CODE : le chronomètre tourne et chaque action est enregistrée" onclick="codSetMode('${t}',${curMatch},'code')">▶ CODE</button><button class="bk-btn ${mode==='edition'?'on':''}" title="Mode ÉDITION : chronomètre en pause, pour corriger les séquences" onclick="codSetMode('${t}',${curMatch},'edition')">✎ ÉDITION</button><button class="bk-btn" title="Envoyer le match vers l’outil de dessin" onclick="vaStudio()">🎬 STUDIO</button><button class="bk-btn" title="Trieur : ouvrir le tri des actions (en mode ÉDITION, y envoyer les marqueurs sélectionnés)" aria-label="Trieur" onclick="codTrieur('${t}',${curMatch})"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" opacity=".35"/><circle cx="7" cy="6" r="2.2" fill="currentColor" stroke="none"/><rect x="11" y="9.8" width="8" height="4.4" rx="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="2.2" fill="currentColor" stroke="none"/></svg><span>Trieur</span>${sel?`<b class="cnt">${sel}</b>`:''}</button>`}else tm.innerHTML=''}
  const order=ms.map((m,i)=>[m,i]).sort((a,b)=>(a[0].date||'').localeCompare(b[0].date||''));
  const opts=order.map(([m,i])=>`<option value="${i}" ${i===curMatch?'selected':''}>${fd(m.date)}${m.time?' '+E(m.time):''} · ${E(m.opp)}${hasCode(m)?' ●':''}</option>`).join('');
  const bar=`<div class="card cx-bar"><label class="grow">Match<select id="matchPicker" onchange="chooseMatch(this.value)">${opts||'<option value="">Aucun match</option>'}</select></label><button class="b" onclick="toggleNew()">${showNew?'Annuler':'+ Nouveau match'}</button></div>`;
@@ -2144,7 +2144,7 @@ function matchCodifier(t,m,i){const C=codState(m),ev=[...C.events].sort((a,b)=>a
  const journal=`<div class="card"><div class="cod-head"><h3 style="margin:0">Journal des actions · ${ev.length} action(s)</h3><button class="b" onclick="codExport('${t}',${i})">Exporter CSV</button></div>${ev.length?ev.slice().reverse().map(e=>{const action=COD_ACTIONS.find(a=>a.kind===e.kind),label=action?.label||((['construction','sortie_balle','type_sdb'].includes(e.kind))?e.detail:(e.kind==='shot_result'?'RÉSULTAT DU TIR':e.kind==='cpa_goal'?'BUT CPA':e.kind==='cpa'?'CPA':e.kind==='action_outcome'?'VALIDATION · '+(e.success?'RÉUSSI':'ÉCHEC'):e.kind==='possession_end'?'FIN DE POSSESSION':e.kind==='ref_yellow'?'CARTON JAUNE':e.kind==='ref_red'?'CARTON ROUGE':e.kind==='ref_offside'?'HORS-JEU':e.kind==='ref_foul'?'FAUTE':e.kind)),side=e.side==='opp'?(m.opp||'Adversaire'):t,tm=codFmt(e.sec);return `<div class="cod-event"><time>${e.period===2?'2e':'1re'} · ${tm}</time><div><strong>${E(label)} · ${E(side)}</strong><small>${E(e.detail|| (e.duration!=null?'Durée : '+codFmt(e.duration):''))}${e.closed&&e.kind==='possession_start'?' · terminée':''}</small></div><div class="cod-actions"><button class="b" onclick="codEditTime('${t}',${i},'${e.id}',prompt('Corriger le temps (mm:ss)','${tm}')||'${tm}')">Temps</button><button class="x" aria-label="Supprimer" onclick="codDelete('${t}',${i},'${e.id}')">×</button></div></div>`}).join(''):`<p class="empty">Aucune action codifiée. Commence par le coup d’envoi puis utilise les boutons de codification.</p>`}</div>`;
  const timeline=codTimelineMarkup(t,m,i,ev);
  const mode=C.mode||'code';
- const modebar=`<div class="card cod-modebar"><div class="cod-head"><div><h3 style="margin:0">Mode de travail</h3><p class="mu" style="margin:3px 0 0">CODE pour enregistrer le match · ÉDITION pour corriger les séquences.</p></div><div class="cod-actions"><button class="b ${mode==='code'?'primary':''}" onclick="codSetMode('${t}',${i},'code')">▶ CODE</button><button class="b ${mode==='edition'?'primary':''}" onclick="codSetMode('${t}',${i},'edition')">✎ ÉDITION</button><button class="b" onclick="codSorterQueue('${t}',${i})" ${(mode==='edition'&&(C.sorterSelection||[]).length)?'':'disabled'}>Envoyer au Trieur (${(C.sorterSelection||[]).length})</button></div></div><p class="cod-hint">${mode==='code'?'Le chronomètre reprend à la dernière position. Les actions ne sont pas modifiables depuis la frise.':'Chronomètre en pause. Clique sur un bouton de la grille pour lui attribuer un raccourci. Sélectionne les marqueurs à corriger, appuie sur Retour arrière pour les supprimer ou envoie-les au Trieur.'}</p></div>`;
+ const modebar=`<div class="card cod-modebar"><div class="cod-head"><div><h3 style="margin:0">Mode de travail</h3><p class="mu" style="margin:3px 0 0">CODE pour enregistrer le match · ÉDITION pour corriger les séquences.</p></div><div class="cod-actions"><button class="b ${mode==='code'?'primary':''}" onclick="codSetMode('${t}',${i},'code')">▶ CODE</button><button class="b ${mode==='edition'?'primary':''}" onclick="codSetMode('${t}',${i},'edition')">✎ ÉDITION</button><button class="b" title="Envoyer le match vers l’outil de dessin" onclick="vaStudio()">🎬 STUDIO</button><button class="b" onclick="codSorterQueue('${t}',${i})" ${(mode==='edition'&&(C.sorterSelection||[]).length)?'':'disabled'}>Envoyer au Trieur (${(C.sorterSelection||[]).length})</button></div></div><p class="cod-hint">${mode==='code'?'Le chronomètre reprend à la dernière position. Les actions ne sont pas modifiables depuis la frise.':'Chronomètre en pause. Clique sur un bouton de la grille pour lui attribuer un raccourci. Sélectionne les marqueurs à corriger, appuie sur Retour arrière pour les supprimer ou envoie-les au Trieur.'}</p></div>`;
  const subtab=C.subtab||'team';const content=subtab==='player'?`<div class="cod-player-workspace ${mode==='edition'?'cod-mode-edit':''}">${codPlayerGrid(t,m,i)}</div>`:`<div class="cod-workspace ${mode==='edition'?'cod-mode-edit':''}"><div class="cod-main">${board}${timeline}</div>${side}</div>`;return clock+content+`<div class="card"><button class="b" onclick="codClear('${t}',${i})">Effacer toute la codification</button></div>`}
 function codClear(t,i){if(!confirm('Effacer toutes les actions codifiées de ce match ?'))return;const m=S[t].matches[i],C=codState(m),previousMs=C.previousMs;C.events.filter(e=>e.kind==='shot'&&e.scoreApplied).forEach(shot=>codUndoShotGoal(m,shot));C.events.filter(e=>e.kind==='cpa_goal'&&e.scoreApplied).forEach(x=>{codScore(m,x.side,-1)});m.codifier={clock:{value:'00:00',period:1,elapsedSec:0,running:false},events:[],playerEvents:[],activePossession:null,previousMs};codSyncStats(t,m);save();render()}
 function codExport(t,i){const m=S[t].matches[i],ev=codState(m).events,rows=[['Periode','Temps','Minute match','Type','Equipe','Detail'],...ev.map(e=>[e.period,codFmt(e.sec),e.minute,e.kind,e.side==='opp'?(m.opp||'Adversaire'):t,e.detail||''])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='codification-'+(m.date||'match')+'-'+t+'.csv';a.click();URL.revokeObjectURL(url)}
@@ -2850,5 +2850,355 @@ function xgSeason(t){const R=S[t].matches.filter(m=>played(m)&&hasCode(m)).sort(
 // on enrichit le rapport lui-même : vaut pour tous les écrans qui l'affichent
 const team=matchPerformanceReport;matchPerformanceReport=(t,m,i)=>team(t,m,i).replace('<div class="perf-grid">',x=>xgCompare(m)+xgCurve(m)+x)}
 if(view!=='home')render();
+</script>
+<style>#va #vaEdit .vaCoul input{flex:none;width:56px;height:32px;padding:2px;cursor:pointer}#vaEdit .vaCoul{justify-content:space-between}#va #vaEdit input::-webkit-color-swatch-wrapper{padding:0}#vaEdit label{display:flex;align-items:center;gap:6px;font-size:12px}#vaEdit label input{flex:1;min-width:0}#va .vaTabs{display:flex;gap:2px}#va .vaTabs button{flex:1;margin:0;padding:7px 4px}#va #vaFrise{background:#23272f}#va #vaFrise .vaR{background:#23272f}#va .vaG{grid-template-columns:120px 1fr}#va .vaL{overflow:hidden;white-space:nowrap;padding-left:6px}#vaTc{font-size:15px;font-variant-numeric:tabular-nums}
+#va #vaFrise .vaR p{position:absolute;left:0;right:0;bottom:0;height:8px;margin:0;pointer-events:none;background-image:linear-gradient(90deg,#64748b 1px,transparent 1px)}
+.vaB{position:absolute;top:3px;height:24px;min-width:34px;background:#5b9bd9;border-left:4px solid;cursor:grab;touch-action:none}.vaB.sel{outline:2px solid #fff}
+.vaB i{position:absolute;top:3px;width:18px;height:18px;line-height:18px;text-align:center;font:700 10px/18px sans-serif;background:#d1d5db;color:#111;cursor:ew-resize}.vaB i[data-h=s]{left:-11px;border-radius:50%}.vaB i[data-h=e]{right:-9px;border-radius:3px}
+.vaB em{position:absolute;left:calc(100% + 16px);font-style:normal;line-height:22px;color:#fff}
+#va #vaLecture{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;background:#101216;padding:0 8px;min-height:36px;margin-top:4px}#vaLecture>div{display:flex;align-items:center;gap:2px}
+#va #vaLecture button{background:none;border:0;margin:0!important;padding:4px 7px!important;min-width:30px;font-weight:700}#vaLecture svg{width:16px;height:16px;fill:currentColor;display:block;pointer-events:none}
+#va #vaLecture select{background:none;border:0;font-size:12px;margin:0!important}#vaTime{font-variant-numeric:tabular-nums;font-size:13px}#vaClip{font-weight:700;font-size:13px}
+#vaTete{display:grid;grid-template-columns:1fr 1fr;column-gap:4px;margin-bottom:6px}
+#va #vaMsg{display:none;position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:5;background:#000c;padding:6px 12px;border-radius:8px;pointer-events:none}#va #vaMsg.vu{display:block}
+#vaCalMenu{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;background:#111a2e;border:1px solid #475569;border-radius:10px;padding:12px;display:flex;flex-direction:column;width:270px}#va #vaCalL,#va #vaCalP{width:72px}#va #vaLecture button.on{background:#E5C33C;color:#111}
+#va [hidden]{display:none!important}#va video{max-height:max(220px,calc(100vh - 270px))!important}
+#vaLecture button,#vaLecture select{margin:2px!important;padding:5px 8px!important}
+#va #vaFrise .vaL,#va #vaFrise .vaR{height:30px;line-height:30px}#va #vaFrise .vaR{touch-action:none}#va #vaFrise .vaR b{top:6px;height:18px}
+#va #vaFrise .vaR s{position:absolute;top:0;text-decoration:none;font-size:10px;color:#94a3b8;border-left:1px solid #475569;padding-left:3px;pointer-events:none}
+#va #vaFrise .vaR b.cours{margin:0;background:#E5C33C55;border:1px dashed #E5C33C;min-width:2px;pointer-events:none}#va #vaFrise .vaZ button{margin:1px;padding:2px 10px}
+#vaBtn{position:fixed;right:16px;bottom:16px;z-index:900;display:none}#va{position:fixed;inset:0;z-index:2000;background:#0b1220;color:#fff;overflow:auto;padding:10px;display:none;text-align:center}
+#va button,#va select,#va input{margin:3px;padding:7px 10px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#fff;font:inherit;font-size:13px}#va button.on{background:#E5C33C;color:#111}#vaBox{position:relative;display:inline-block;max-width:100%}#va video{display:block;max-width:100%;max-height:62vh}#va canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;cursor:crosshair}.vaIcons{display:grid;grid-template-columns:1fr 1fr}.vaIcons svg{display:block;margin:auto;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}#vaSeek{width:96%}#vaFrise{text-align:left;font-size:12px}.vaZ{display:flex;justify-content:flex-end;align-items:center;gap:4px}.vaG{display:grid;grid-template-columns:100px 1fr}.vaL,.vaR{height:26px;line-height:26px;border-bottom:1px solid #263449}.vaScroll{overflow-x:auto}.vaR{position:relative;background:#111a2e;cursor:pointer}.vaR b{position:absolute;top:6px;width:12px;height:14px;margin-left:-6px;border-radius:3px}.vaR b.bar{margin:0;background:#64748b;min-width:3px}.vaR b.sel{outline:2px solid #fff}#va .vaCur{position:absolute;top:1px;height:22px;display:flex;align-items:center;gap:4px;padding:0 6px;border:2px solid;border-radius:6px;background:#1e293b;z-index:2;white-space:nowrap}#va .vaCur input{width:110px;margin:0;padding:0}.vaCur em{font-style:normal;min-width:34px}#va #vaTools button{display:flex;justify-content:center;align-items:center;min-height:38px;padding:4px;font-size:11px}#vaTools h3{display:none}#vaTools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}#va #vaIn::before{content:'[\2009';font-weight:700}#va #vaOut::after{content:'\2009]';font-weight:700}#va #vaTools .vaIcons{display:grid;grid-template-columns:1fr 1fr;column-gap:4px}#va #vaTools button{width:100%;margin:2px 0;flex-shrink:0}#va #vaTools .vaIcons svg{width:22px;height:22px}#va #vaTools input[type=color]{width:100%;margin:2px 0;padding:4px}#va #vaTools{overflow-x:hidden;padding:6px}#vaHead{position:absolute;top:0;bottom:0;width:2px;background:#ef4444;pointer-events:none}#vaActs{max-height:240px;overflow:auto}#va #vaActs button{display:block;width:96%;text-align:left}.vaSeq{border-top:1px solid #334155;padding:6px 0}#va .vaSeq input{width:94%}#va .vaSeq input[type=checkbox]{width:auto}#vaModal{position:fixed;inset:0;z-index:5;background:#000a;display:flex;align-items:center;justify-content:center}#vaModal>div{background:#111a2e;border-radius:14px;padding:18px;width:min(420px,90vw)}#vaModal progress{width:100%;height:16px}#va #vaPrev{display:block;position:static;width:100%;height:auto;border-radius:8px}#va{padding-left:106px;padding-right:240px}#vaTools{position:fixed;left:0;top:0;bottom:0;width:96px;overflow:auto;padding:8px;background:#111a2e;box-sizing:border-box;display:flex;flex-direction:column}#va #vaTools>*{flex-shrink:0}#vaTools hr{width:100%}#va #vaTools input[type=color]{width:auto;height:36px}#vaList{position:fixed;right:0;top:0;bottom:0;width:230px;overflow:auto;padding:8px;background:#111a2e;text-align:left;box-sizing:border-box}.vaItem{display:flex}.vaItem button:first-child{flex:1;text-align:left}#va .vaItem i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+@media(max-width:700px){#va{padding:10px}#vaList{position:static;width:auto}#vaTools{position:static;width:auto;flex-direction:row;flex-wrap:wrap;justify-content:center}}</style>
+<button class="b" id="vaBtn">🎬 Studio</button><div id="va"></div>
+<script>
+// Analyse vidéo : le MP4 reste sur l'appareil, seuls les dessins sont gardés (localStorage)
+(()=>{const $=id=>document.getElementById(id),box=$('va'),open=$('vaBtn');
+const TOOLS={joueur:'Joueur',lien:'Relier',zone:'Zone',fleche:'Flèche',pointille:'Passe / course',cercle:'Cercle',rect:'Rectangle',texte:'Texte',loupe:'Loupe',vision:'Vision',spot:'Spotlight',formation:'Formation'};
+const ICONES={formation:'<path d="M5 6l14 1-3 12-10-2z" fill="currentColor" fill-opacity=".35"/><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="7" r="2.5"/><circle cx="16" cy="19" r="2.5"/><circle cx="6" cy="17" r="2.5"/>',loupe:'<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M10 7v6M7 10h6"/>',
+vision:'<circle cx="4" cy="12" r="2"/><path d="M6 11L20 4M6 13l14 7M19 5q4 7 0 14"/>',
+spot:'<path d="M9 3h6l4 15M9 3L5 18"/><ellipse cx="12" cy="18" rx="7" ry="3"/>',joueur:'<circle cx="12" cy="5" r="3"/><path d="M8 16v-4a4 4 0 0 1 8 0v4"/><ellipse cx="12" cy="19" rx="9" ry="3"/>',
+lien:'<path d="M5 17L12 7L19 15"/><circle cx="5" cy="17" r="2.5"/><circle cx="12" cy="7" r="2.5"/><circle cx="19" cy="15" r="2.5"/>',
+zone:'<path d="M4 8L15 3L21 16L7 21Z" fill="currentColor" fill-opacity=".35"/>',
+fleche:'<path d="M4 20L19 5M10 4h10v10"/>',
+pointille:'<path d="M3 18Q9 6 20 8" stroke-dasharray="3 3"/><path d="M15 4l6 4-5 5"/>',
+cercle:'<circle cx="12" cy="12" r="9"/>',rect:'<rect x="3" y="6" width="18" height="12"/>',
+texte:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'};
+box.innerHTML=`<div><button data-a="close">✕ Fermer</button><input type="file" id="vaFile" accept="video/mp4,video/*"><span id="vaMsg">Choisissez un fichier MP4.</span></div>
+<div id="vaBox"><video id="vaV" playsinline></video><canvas id="vaC"></canvas></div><div><input type="range" id="vaSeek" min="0" max="0" step="0.01" value="0"></div>
+<div><button data-s="-5">−5 s</button><button data-s="-0.04">◀ image</button><button data-a="play">▶ / ❚❚</button><button data-s="0.04">image ▶</button><button data-s="5">+5 s</button><select id="vaRate"><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option></select><select id="vaHold"><option value="3" selected>Arrêt dessin : 3 s</option><option value="5">Arrêt dessin : 5 s</option><option value="10">Arrêt dessin : 10 s</option><option value="0">Arrêt jusqu’à ▶</option></select><span id="vaTime"></span></div><div id="vaFrise"></div>
+<div id="vaTools"><h3>Outils</h3><div class="vaIcons">${Object.entries(TOOLS).map(([k,l])=>`<button data-t="${k}" title="${l}" aria-label="${l}"><svg viewBox="0 0 24 24">${ICONES[k]}</svg></button>`).join('')}</div><input type="color" id="vaCol" value="#ffd500"><input id="vaTxt" list="vaNames" placeholder="Nom, n° ou texte"><datalist id="vaNames"></datalist>
+<hr><button data-a="undo">Annuler</button><button data-a="clear">Effacer l’image</button><button data-a="png">Exporter en PNG</button><hr><button id="vaIn" title="Début du clip">Début</button><button id="vaOut" title="Fin du clip">Fin</button><button id="vaExp">Exporter le clip MP4</button><hr><input id="vaNom" placeholder="Titre de la séquence"><input id="vaTheme" list="vaThemes" placeholder="Thème (pressing…)"><datalist id="vaThemes"></datalist><button id="vaAdd">Ajouter à la liste</button></div><div id="vaList"></div>`;
+const v=$('vaV'),c=$('vaC'),g=c.getContext('2d');let tool='joueur',saved=[],shapes=[],draft=null,key='',url='';
+let cal=null,calib=null;
+const ZONES={surface:['Surface de réparation',40.32,16.5],but:['Surface de but',18.32,5.5],demi:['Demi-terrain (68 × 52,5 m)',68,52.5],terrain:['Terrain entier (105 × 68 m)',105,68]};
+// homographie : passage d’un point de l’image aux mètres sur la pelouse
+function homo(P,L,l){const M=[],R=[[0,0],[L,0],[L,l],[0,l]];P.forEach(([x,y],i)=>{const[X,Y]=R[i];M.push([x,y,1,0,0,0,-x*X,-y*X,X],[0,0,0,x,y,1,-x*Y,-y*Y,Y])});
+ for(let i=0;i<8;i++){let m=i;for(let j=i+1;j<8;j++)if(Math.abs(M[j][i])>Math.abs(M[m][i]))m=j;[M[i],M[m]]=[M[m],M[i]];if(Math.abs(M[i][i])<1e-9)return null;
+  for(let j=0;j<8;j++)if(j!==i){const f=M[j][i]/M[i][i];for(let k=i;k<9;k++)M[j][k]-=f*M[i][k]}}
+ return M.map((r,i)=>r[8]/r[i])}
+const metres=(H,[x,y])=>{const d=H[6]*x+H[7]*y+1;return[(H[0]*x+H[1]*y+H[2])/d,(H[3]*x+H[4]*y+H[5])/d]};
+const convexe=P=>{const s=P.map((a,i)=>{const b=P[(i+1)%4],d=P[(i+2)%4];return Math.sign((b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0]))});return s.every(x=>x&&x===s[0])};
+let zoom=1,sel=null,moving=null,seqs=[],filtre='',mi=-1,type='',ko={};
+const NOMS={shot:'Tir',goal:'But',cpa_goal:'But sur CPA',recovery:'Récupération',block_recovery:'Récupération',entry:'Entrée 30 m',box_entry:'Ballon dans la surface',cross:'Centre',corner:'Corner',freekick:'Coup franc',sdb_zone:'Sortie de balle',ref_foul:'Faute',ref_offside:'Hors-jeu'};
+const matchs=()=>((S[curTeam]||{}).matches||[]);
+const actions=()=>{const m=matchs()[mi];return m&&hasCode(m)?m.codifier.events.filter(e=>!/^(kickoff|action_outcome|shot_result|possession)/.test(e.kind)).sort((x,y)=>(x.period||1)-(y.period||1)||x.sec-y.sec):[]};
+const nom=e=>NOMS[e.kind]||String(e.detail||e.label||e.kind);
+const cle=()=>{const m=matchs()[mi]||{};return key+':ko:'+curTeam+':'+m.date+':'+m.opp};
+function lireKo(){try{ko=JSON.parse(localStorage.getItem(cle()))||{}}catch(e){ko={}}}
+function choisirMatch(){const L=matchs();mi=curMatch!=null&&hasCode(L[curMatch])?curMatch:L.map((m,i)=>i).filter(i=>hasCode(L[i])).sort((x,y)=>String(L[y].date).localeCompare(String(L[x].date)))[0]??-1;lireKo()}
+function codHtml(){const L=matchs();if(mi<0||!L[mi])return '<h3>Match codifié</h3><p>Aucun match codifié.</p>';
+ const A=actions(),types=[...new Set(A.map(nom))].sort();
+ return `<h3>Match codifié</h3><select id="vaMatch">${L.map((m,i)=>hasCode(m)?`<option value="${i}"${i===mi?' selected':''}>${esc(m.date||'')} ${esc(m.opp||'')}</option>`:'').join('')}</select>`+[1,2].map(n=>`<button data-ko="${n}">Coup d’envoi ${n===1?'1re':'2e'} MT ici${ko[n]!=null?' ✓ '+fmt(ko[n]):''}</button>`).join('')+`<select id="vaType"><option value="">Toutes les actions</option>${types.map(t=>`<option${t===type?' selected':''}>${esc(t)}</option>`).join('')}</select><button data-tout="1">Ajouter ces actions aux séquences</button><div id="vaActs">${A.map((e,i)=>type&&nom(e)!==type?'':`<button data-act="${i}">${Math.floor(e.sec/60)+(e.period===2?45:0)}′ ${esc(nom(e))} · ${e.side==='opp'?'Adv.':'Pau'}</button>`).join('')}</div>`}
+// aller à une action : 5 s avant, et préparer le clip (8 s avant, 4 s après)
+function allerA(i){const e=actions()[i],n=e.period===2?2:1;if(!v.videoWidth){$('vaMsg').textContent='Choisissez d’abord la vidéo du match.';return}
+ if(ko[n]==null){$('vaMsg').textContent='Indiquez d’abord le coup d’envoi de la '+(n===1?'1re':'2e')+' mi-temps.';return}
+ const t=ko[n]+e.sec;if(t>v.duration){$('vaMsg').textContent='Cette action est hors de la vidéo.';return}
+ const r=vaRegle(e);a=Math.max(0,t-r.av);b=Math.min(v.duration,t+r.ap);$('vaIn').textContent=fmt(a);$('vaOut').textContent=fmt(b);$('vaNom').value=nom(e)+' '+(Math.floor(e.sec/60)+(n===2?45:0))+'′';voirSeq();v.currentTime=a;stopA=b;v.play()}
+// toutes les actions filtrées deviennent des séquences, avec leurs durées
+function envoyer(){if(!v.videoWidth||mi<0)return;let fait=[];try{fait=JSON.parse(localStorage.getItem(key+':fait'))||[]}catch(x){}let n=0;
+ actions().forEach(e=>{const r=vaRegleDe(e),mt=e.period===2?2:1,t=ko[mt]+e.sec;const uid=e.id||e.kind+':'+mt+':'+e.sec;if(!r||ko[mt]==null||t>v.duration||fait.includes(uid))return;
+  seqs.push({a:Math.max(0,t-r.av),b:Math.min(v.duration,t+r.ap),titre:nom(e)+' '+(Math.floor(e.sec/60)+(mt===2?45:0))+'′',theme:e.btn||nom(e),id:uid,mt});fait.push(uid);n++});
+ if(n){try{localStorage.setItem(key+':fait',JSON.stringify(fait))}catch(x){}seqs.sort((x,y)=>x.a-y.a);garder();$('vaMsg').textContent=n+' séquence(s) envoyée(s) au Studio.'}}
+window.vaStudio=()=>{open.onclick();envoyer();if(!v.videoWidth)$('vaMsg').textContent='Studio : choisissez le MP4 du match, puis calez les coups d’envoi.'};
+function toutAjouter(){if(!v.videoWidth){$('vaMsg').textContent='Choisissez d’abord la vidéo du match.';return}let n=0,hors=0;
+ actions().forEach(e=>{if(type&&nom(e)!==type)return;const mt=e.period===2?2:1,t=ko[mt]+e.sec;if(ko[mt]==null||t>v.duration){hors++;return}
+  const r=vaRegle(e),q={a:Math.max(0,t-r.av),b:Math.min(v.duration,t+r.ap),titre:nom(e)+' '+(Math.floor(e.sec/60)+(mt===2?45:0))+'′',theme:nom(e)};
+  if(q.b>q.a&&!seqs.some(z=>z.titre===q.titre&&Math.abs(z.a-q.a)<0.5)){seqs.push(q);n++}});
+ garder();$('vaMsg').textContent=n+' séquence(s) ajoutée(s)'+(hors?', '+hors+' action(s) sans coup d’envoi ou hors vidéo.':'.')}
+const esc=t=>String(t).replace(/[&<>"]/g,k=>'&#'+k.charCodeAt(0)+';');
+const choix=()=>seqs.filter(q=>!filtre||q.theme===filtre);
+function garder(){try{localStorage.setItem(key+':seq',JSON.stringify(seqs))}catch(e){$('vaMsg').textContent='Sauvegarde de la liste impossible.'}list()}
+function seqHtml(){const th=[...new Set(seqs.map(q=>q.theme).filter(Boolean))];if(!th.includes(filtre))filtre='';$('vaThemes').innerHTML=th.map(t=>`<option value="${esc(t)}">`).join('');
+ return '<h3>Séquences</h3>'+(seqs.length?`<select id="vaFiltre"><option value="">Tous les thèmes</option>${th.map(t=>`<option${t===filtre?' selected':''}>${esc(t)}</option>`).join('')}</select>`+seqs.map((q,i)=>filtre&&q.theme!==filtre?'':`<div class="vaSeq"><label><input type="checkbox" data-ok="${i}"${q.ok?' checked':''}> Exporter</label><input data-i="${i}" data-f="titre" value="${esc(q.titre)}"><input data-i="${i}" data-f="theme" value="${esc(q.theme)}" placeholder="Thème"><button data-sq="voir" data-i="${i}">▶ ${fmt(q.a)}–${fmt(q.b)}</button><button data-sq="up" data-i="${i}">↑</button><button data-sq="down" data-i="${i}">↓</button><button data-sq="del" data-i="${i}">✕</button></div>`).join('')+'<button data-sq="montage">Exporter la sélection MP4 (${seqs.filter(q=>q.ok).length})</button>':'<p>Aucune séquence.</p>')}
+function marques(){$('vaIn').textContent='Début';$('vaOut').textContent='Fin';['vaNom','vaTheme','vaAdd'].forEach(i=>$(i).hidden=true)}
+const tc=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')+':'+String(Math.floor(t*1000%1000)).padStart(3,'0');
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+const at=()=>saved.find(x=>Math.abs(x.t-v.currentTime)<0.02);
+function store(){let f=at();if(!f){f={t:v.currentTime};saved.push(f);saved.sort((a,b)=>a.t-b.t)}f.s=shapes;if(!shapes.length)saved=saved.filter(x=>x!==f);try{localStorage.setItem(key,JSON.stringify(saved))}catch(e){$('vaMsg').textContent='Sauvegarde impossible : exportez en PNG.'}list()}
+let onglet='match';
+function list(){const actif=sel&&saved.some(f=>f.s.includes(sel.q));const dessins='<h3>Dessins</h3><div id="vaEdit"></div>'+(actif?'':saved.length?saved.map(x=>`<button data-j="${x.t}">▶ Image ${fmt(x.t)}</button>`+x.s.map((q,n)=>`<div class="vaItem"><button data-fd="${x.t}" data-n="${n}" class="${sel&&sel.q===q?'on':''}"><i style="background:${E(q.c)}"></i>${TOOLS[q.k]||''}${q.x?' : '+E(q.x):''}</button><button data-del="${x.t}" data-n="${n}" title="Supprimer">✕</button></div>`).join('')).join(''):'<p>Aucun dessin.</p>');
+ const P=[['match','Match',codHtml()],['seq','Séquences',seqHtml()],['dessins','Dessins',dessins]];
+ $('vaList').innerHTML='<div class="vaTabs">'+P.map(([k,l])=>`<button data-on="${k}" class="${k===onglet?'on':''}" aria-pressed="${k===onglet}">${l}</button>`).join('')+'</div>'+P.map(([k,,h])=>`<div data-pan="${k}"${k===onglet?'':' hidden'}>${h}</div>`).join('');frise()}
+function persist(){saved=saved.filter(f=>f.s.length);try{localStorage.setItem(key,JSON.stringify(saved))}catch(x){$('vaMsg').textContent='Sauvegarde impossible : exportez en PNG.'}list();draw()}
+// frise : actions codées, séquences et dessins sur le temps de la vidéo
+function frise(){if($('vaClip'))$('vaClip').textContent='Clip '+($('vaClip').textContent.match(/\d+/)||[0])[0]+'/'+choix().length;const F=$('vaFrise'),D=v.duration;if(!D){F.innerHTML='';return}const x=t=>Math.max(0,Math.min(100,t/D*100));
+ const L=[];const A=actions().map(e=>{const k=ko[e.period===2?2:1];return k==null||k+e.sec>D?'':`<b data-go="${k+e.sec}" title="${esc(nom(e))} ${fmt(k+e.sec)}" style="left:${x(k+e.sec)}%;background:${e.side==='opp'?'#2F72E4':'#E5C33C'}"></b>`}).join('');
+ if(A)L.push(['Actions codées',A]);
+ const pas=[1,2,5,10,15,30,60,120,300,600,900].find(n=>D/n<=12*zoom)||1800;
+ L.unshift([`<strong id="vaTc">${tc(v.currentTime)}</strong>`,`<p style="background-size:${pas/D*10}% 8px"></p>`+Array.from({length:Math.ceil(D/pas)},(_,i)=>`<s style="left:${x(i*pas)}%">${fmt(i*pas)}</s>`).join('')]);
+ const cours=a===null?'':`<b class="cours" style="left:${x(a)}%;width:${x(b!==null&&b>a?b:a)-x(a)}%"></b>`;
+ L.push(['Séquences',cours+seqs.map(q=>`<b class="bar" data-go="${q.a}" title="${esc(q.titre)}" style="left:${x(q.a)}%;width:${x(q.b)-x(q.a)}%"></b>`).join('')]);
+ const num={};saved.flatMap(f=>f.s.map((q,n)=>({f,q,n}))).forEach(({f,q,n})=>{const k=num[q.k]=(num[q.k]||0)+1;
+  L.push([esc(q.x||TOOLS[q.k]+' '+k),`<div class="vaB${sel&&sel.q===q?' sel':''}" data-fd="${f.t}" data-n="${n}" style="left:${x(f.t)}%;width:${x(f.t+len(q))-x(f.t)}%;border-left-color:${esc(q.c)}"><i data-h="s">S</i><i data-h="e">E</i><em>•••</em></div>`])});
+ const sc=(F.querySelector('.vaScroll')||{}).scrollLeft||0;
+ F.innerHTML=`<div class="vaZ"><span>Frise</span><button data-z="0.5">−</button><button data-z="2">+</button></div><div class="vaG"><div>${L.map(r=>`<div class="vaL">${r[0]}</div>`).join('')}</div><div class="vaScroll"><div style="width:${zoom*100}%;position:relative">${L.map(r=>`<div class="vaR">${r[1]}</div>`).join('')}<u id="vaHead" style="left:${x(v.currentTime)}%"></u></div></div></div>`;
+ F.querySelector('.vaScroll').scrollLeft=sc;edition()}
+const len=q=>q.l??3;
+const visibles=t=>saved.flatMap(f=>f.s.filter(q=>t>=f.t-0.02&&t<=f.t+Math.max(0.02,len(q))));
+// tirer le début (S), la fin (E) ou la barre entière
+let tire=null,bouge=false;
+function saisir(e){const B=e.target.closest('.vaB');bouge=false;if(!B)return false;const f=saved.find(z=>z.t===+B.dataset.fd),q=f&&f.s[+B.dataset.n];if(!q)return true;
+ tire={B,f,q,h:e.target.dataset.h||'m',x:e.clientX,w:B.parentNode.getBoundingClientRect().width,t:f.t,d:f.t,l:len(q)};B.setPointerCapture(e.pointerId);v.pause();return true}
+function tirer(e){const o=tire;if(!o||(!bouge&&Math.abs(e.clientX-o.x)<4))return;bouge=true;const D=v.duration,dt=(e.clientX-o.x)/o.w*D;
+ if(o.h==='e')o.q.l=Math.max(0,Math.min(D-o.t,o.l+dt));
+ else{o.d=Math.max(0,Math.min(o.h==='s'?o.t+o.l:D,o.t+dt));if(o.h==='s')o.q.l=o.t+o.l-o.d;else o.q.l=o.l}
+ o.B.style.left=o.d/D*100+'%';o.B.style.width=len(o.q)/D*100+'%';draw()}
+function lacher(){const o=tire;tire=null;if(!o||!bouge)return;
+ if(o.h!=='e'){let f=saved.find(z=>Math.abs(z.t-o.d)<0.02);if(f!==o.f){o.f.s.splice(o.f.s.indexOf(o.q),1);if(!f){f={t:o.d,s:[],d:o.f.d};saved.push(f);saved.sort((a,b)=>a.t-b.t)}f.s.push(o.q);if(sel&&sel.q===o.q)sel.f=f}v.currentTime=f.t}
+ persist();sync()}
+const duree=f=>f.d||+$('vaHold').value||3;
+const viser=(e,r)=>{const q=r.getBoundingClientRect();v.currentTime=Math.max(0,Math.min(1,(e.clientX-q.left)/q.width))*v.duration};
+let glisse=null;$('vaFrise').onpointerdown=e=>{if(saisir(e))return;const r=e.target.closest('.vaR');if(!r||!v.duration||e.target.closest('b:not(.cours),.vaCur'))return;glisse=r;r.setPointerCapture(e.pointerId);v.pause();viser(e,r)};
+$('vaFrise').onpointermove=e=>{tirer(e);if(glisse&&e.buttons)viser(e,glisse)};$('vaFrise').onpointerup=$('vaFrise').onpointercancel=()=>{glisse=null;lacher()};
+$('vaFrise').oninput=e=>{if(!sel||e.target.type!=='range')return;sel.f.d=+e.target.value;e.target.nextElementSibling.textContent=sel.f.d+' s'};
+$('vaFrise').onchange=e=>{if(sel&&e.target.type==='range')persist()};
+function edition(){const E2=$('vaEdit');if(!E2)return;if(sel&&!saved.some(f=>f.s.includes(sel.q)))sel=null;
+ if(!sel){E2.innerHTML='<p>Sélectionnez un dessin dans la frise ou la liste.</p>';return}
+ const q=sel.q,fl=q.k==='fleche'||q.k==='pointille';
+ const R=(k,l,min,max,pas,val)=>`<label>${l}<input type="range" data-m="${k}" min="${min}" max="${max}" step="${pas}" value="${val}"></label>`;
+ E2.innerHTML=`<b>${TOOLS[q.k]} · ${fmt(sel.f.t)}</b>`
+ +R('l','À l’écran (s)',0,30,0.5,len(q))+R('d','Arrêt sur image (s)',1,20,0.5,duree(sel.f))
+ +R('z','Taille',0.3,3,0.05,q.z||1)+R('e','Épaisseur',0.3,4,0.1,q.e||1)
+ +(['joueur','loupe','spot'].includes(q.k)?'':R('r','Direction',-180,180,1,q.r||0))
+ +(q.k==='loupe'?R('gr','Grossissement',1.5,4,0.1,q.gr||2):q.k==='vision'?R('ang','Ouverture',15,150,1,q.ang||50):q.k==='spot'?R('la','Largeur du cercle',0.4,3,0.05,q.la||1)+R('o','Obscurité',0.2,0.9,0.05,q.o||0.6):'')
+ +(fl||q.k==='lien'||q.k==='formation'?R('b','Courbe',-100,100,1,q.b||0):'')
+ +(fl?`<div><button data-vol="0" class="${q.air?'':'on'}">Au sol</button><button data-vol="1" class="${q.air?'on':''}">Aérienne</button></div>`+(q.air?R('h','Hauteur',5,100,1,q.h||40):''):'')
+ +(q.k==='lien'||q.k==='formation'?`<div>Repères <button data-rond="0" class="${q.rond?'':'on'}">Points</button><button data-rond="1" class="${q.rond?'on':''}">Cercles</button></div>`+(q.rond?R('tc','Taille des cercles',0.4,3,0.05,q.tc||1):''):'')
+ +(cal&&['fleche','pointille','lien','formation'].includes(q.k)?`<div><button data-m="dist" class="${q.dist?'on':''}" aria-pressed="${!!q.dist}">Afficher la distance</button></div>`:'')
+ +(['zone','cercle','rect','formation'].includes(q.k)?`<div>Motif ${[['','Aucun'],['h','Horizontal'],['v','Vertical'],['q','Quadrillé'],['d','Damier']].map(([k,l])=>{const on=(q.quad===true?'q':q.quad||'')===k;return `<button data-motif="${k}" class="${on?'on':''}" aria-pressed="${on}">${l}</button>`}).join('')}</div>`+(q.quad?R('qe',q.quad==='d'?'Taille des cases':'Épaisseur des lignes',q.quad==='d'?0.5:0.3,q.quad==='d'?5:10,0.1,q.qe||1):''):'')
+ +`<label class="vaCoul">Principale <input type="color" data-m="c" value="${esc(q.c)}"></label><label class="vaCoul">Secondaire <input type="color" data-m="c2" value="${esc(q.c2||'#000000')}"></label>${q.c2?'<button data-m="sans">Sans secondaire</button>':''}`
+ +`<input data-m="x" placeholder="Nom ou texte" value="${esc(q.x||'')}"><div><button data-m="move" class="${moving?'on':''}">Déplacer</button><button data-m="ici">Placer à l’instant actuel</button><button data-m="del">Supprimer</button><button data-m="fin">← Tous les dessins</button></div>`}
+list();
+function paint(ctx,q){const w=c.width/400,z=q.z||1,e=q.e||1,n=q.p.length;
+ const fixe=q.k==='loupe'||q.k==='vision',cx=fixe?q.p[0][0]:q.p.reduce((t,p)=>t+p[0],0)/n,cy=fixe?q.p[0][1]:q.p.reduce((t,p)=>t+p[1],0)/n;
+ const P=q.p.map(p=>[cx+(p[0]-cx)*z,cy+(p[1]-cy)*z]),A=P[0],B=P[n-1],c2=q.c2;
+ ctx.save();ctx.translate(cx,cy);ctx.rotate((q.r||0)*Math.PI/180);ctx.translate(-cx,-cy);ctx.lineJoin=ctx.lineCap='round';
+ const label=(t,x,y)=>{ctx.font=`bold ${w*8*z}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=w*2*e*z;ctx.strokeStyle=c2||'#000';ctx.strokeText(t,x,y);ctx.fillStyle=q.k==='texte'?q.c:'#fff';ctx.fillText(t,x,y)};
+ const motif=()=>{
+  if(q.quad){const m=q.quad===true?'q':q.quad,X=P.map(p=>p[0]),Y=P.map(p=>p[1]),marge=q.k==='formation'?Math.abs(q.b||0)/100*Math.max(Math.max(...X)-Math.min(...X),Math.max(...Y)-Math.min(...Y)):0,x0=Math.min(...X)-marge,x1=Math.max(...X)+marge,y0=Math.min(...Y)-marge,y1=Math.max(...Y)+marge,ep=q.qe||1,pas=w*9*(m==='d'?ep:1);
+   ctx.save();ctx.clip();ctx.beginPath();
+   if(m==='d'){ctx.fillStyle=c2||q.c;ctx.globalAlpha=.6;for(let i=0;x0+i*pas<x1;i++)for(let k=i%2;y0+k*pas<y1;k+=2)ctx.rect(x0+i*pas,y0+k*pas,pas,pas);ctx.fill()}
+   else{if(m!=='h')for(let x=x0+pas;x<x1;x+=pas){ctx.moveTo(x,y0);ctx.lineTo(x,y1)}
+    if(m!=='v')for(let y=y0+pas;y<y1;y+=pas){ctx.moveTo(x0,y);ctx.lineTo(x1,y)}
+    ctx.lineCap='butt';ctx.strokeStyle=c2||q.c;ctx.lineWidth=w*.6*ep;ctx.stroke()}
+   ctx.restore()}};
+ const forme=()=>{if(c2){ctx.fillStyle=c2;ctx.globalAlpha=.35;ctx.fill();ctx.globalAlpha=1}else if(q.k==='joueur'||q.k==='zone'){ctx.fillStyle=q.c;ctx.globalAlpha=.3;ctx.fill();ctx.globalAlpha=1}ctx.strokeStyle=q.c;ctx.lineWidth=w*1.4*e;ctx.stroke();
+  motif()};
+ ctx.beginPath();
+ if(q.k==='joueur'){ctx.ellipse(A[0],A[1],w*9*z,w*3.5*z,0,0,7);forme();if(q.x)label(q.x,A[0],A[1]+w*13*z)}
+ else if(q.k==='texte')label(q.x,A[0],A[1]);
+ else if(q.k==='loupe'){const R=Math.max(w*8,Math.hypot(B[0]-A[0],B[1]-A[1])),m=q.gr||2;
+  ctx.arc(A[0],A[1],R,0,7);ctx.save();ctx.clip();ctx.drawImage(v,A[0]-R/m,A[1]-R/m,2*R/m,2*R/m,A[0]-R,A[1]-R,2*R,2*R);ctx.restore();
+  if(c2){ctx.strokeStyle=c2;ctx.lineWidth=w*(1.4*e+1.6);ctx.stroke()}ctx.strokeStyle=q.c;ctx.lineWidth=w*1.4*e;ctx.stroke();if(q.x)label(q.x,A[0],A[1]+R+w*10)}
+ else if(q.k==='vision'){const R=Math.hypot(B[0]-A[0],B[1]-A[1]),a=Math.atan2(B[1]-A[1],B[0]-A[0]),o=(q.ang||50)*Math.PI/360;
+  ctx.moveTo(...A);ctx.arc(A[0],A[1],R,a-o,a+o);ctx.closePath();const d=ctx.createRadialGradient(A[0],A[1],0,A[0],A[1],R||1);d.addColorStop(0,c2||q.c);d.addColorStop(1,(c2||q.c)+'00');
+  ctx.fillStyle=d;ctx.globalAlpha=.7;ctx.fill();ctx.globalAlpha=1;ctx.beginPath();for(const s of[-o,o]){ctx.moveTo(...A);ctx.lineTo(A[0]+R*Math.cos(a+s),A[1]+R*Math.sin(a+s))}ctx.strokeStyle=q.c;ctx.lineWidth=w*.6*e;ctx.stroke();if(q.x)label(q.x,A[0],A[1]+w*13)}
+ else if(q.k==='spot'){const base=w*14*z,rx=base*(q.la||1),ry=base*.38,h=base*5;
+  ctx.moveTo(A[0]-rx*.3,A[1]-h);ctx.lineTo(A[0]+rx*.3,A[1]-h);ctx.lineTo(A[0]+rx,A[1]);ctx.ellipse(A[0],A[1],rx,ry,0,0,Math.PI);ctx.closePath();
+  const d=ctx.createLinearGradient(0,A[1]-h,0,A[1]);d.addColorStop(0,q.c+'00');d.addColorStop(1,q.c+'77');ctx.fillStyle=d;ctx.fill();
+  ctx.beginPath();ctx.ellipse(A[0],A[1],rx,ry,0,0,7);ctx.strokeStyle=q.c;ctx.lineWidth=w*e;ctx.stroke();if(q.x)label(q.x,A[0],A[1]+ry+w*10)}
+ else if(q.k==='cercle'){ctx.ellipse((A[0]+B[0])/2,(A[1]+B[1])/2,Math.abs(B[0]-A[0])/2,Math.abs(B[1]-A[1])/2,0,0,7);forme()}
+ else if(q.k==='rect'){ctx.rect(A[0],A[1],B[0]-A[0],B[1]-A[1]);forme()}
+ else if(q.k==='zone'){P.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();forme()}
+ else{const forma=q.k==='formation',relie=q.k==='lien'||forma,air=!relie&&q.air,haut=air?(q.h||40)/100:0;
+  // point de contrôle : courbe de côté, plus la hauteur pour un ballon aérien
+  const ctrl=(a,b,h)=>{const dx=b[0]-a[0],dy=b[1]-a[1],k=(q.b||0)/100;return[(a[0]+b[0])/2-dy*k,(a[1]+b[1])/2+dx*k-Math.hypot(dx,dy)*h]};
+  const trace=h=>{ctx.beginPath();ctx.moveTo(...A);for(let i=1;i<n;i++)ctx.quadraticCurveTo(...ctrl(P[i-1],P[i],h),...P[i]);if(forma&&n>2){ctx.quadraticCurveTo(...ctrl(B,A,h),...A);ctx.closePath()}};
+  const tirets=q.k==='pointille'?[w*5*e,w*4*e]:[];
+  if(air){trace(0);ctx.setLineDash([w*3,w*4]);ctx.strokeStyle='#000';ctx.globalAlpha=.45;ctx.lineWidth=w*1.2*e;ctx.stroke();ctx.globalAlpha=1}
+  const rond=relie&&q.rond,rx=w*9*(q.tc||1),ry=rx*.38;
+  if(rond){ctx.save();P.forEach(p=>{ctx.beginPath();ctx.rect(-1e5,-1e5,2e5,2e5);ctx.ellipse(p[0],p[1],rx,ry,0,0,7);ctx.clip('evenodd')})}
+  trace(haut);ctx.setLineDash(tirets);
+  if(forma){ctx.fillStyle=c2||q.c;ctx.globalAlpha=.35;ctx.fill();ctx.globalAlpha=1;motif();trace(haut)}
+  if(c2&&!forma){ctx.strokeStyle=c2;ctx.lineWidth=w*(1.4*e+1.6);ctx.stroke()}
+  ctx.strokeStyle=ctx.fillStyle=q.c;ctx.lineWidth=w*1.4*e;ctx.stroke();ctx.setLineDash([]);
+  if(rond){ctx.restore();P.forEach(p=>{ctx.beginPath();ctx.ellipse(p[0],p[1],rx,ry,0,0,7);ctx.fillStyle=c2||q.c;ctx.globalAlpha=.3;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=q.c;ctx.lineWidth=w*1.4*e;ctx.stroke()})}
+  else if(relie)P.forEach(p=>{ctx.beginPath();ctx.arc(...p,w*2*e,0,7);ctx.fill()});
+  else{let o=ctrl(P[n-2],B,haut);if(Math.hypot(B[0]-o[0],B[1]-o[1])<1)o=A;const a=Math.atan2(B[1]-o[1],B[0]-o[0]),t=w*8*Math.max(1,e*.7);
+   ctx.beginPath();ctx.moveTo(B[0]+w*2*e*Math.cos(a),B[1]+w*2*e*Math.sin(a));for(const d of[-.45,.45])ctx.lineTo(B[0]-t*Math.cos(a+d),B[1]-t*Math.sin(a+d));ctx.closePath();if(c2){ctx.strokeStyle=c2;ctx.lineWidth=w;ctx.stroke()}ctx.fill()}}
+ if(cal&&q.dist&&['fleche','pointille','lien','formation'].includes(q.k)){const a=(q.r||0)*Math.PI/180,T=([x,y])=>[cx+(x-cx)*Math.cos(a)-(y-cy)*Math.sin(a),cy+(x-cx)*Math.sin(a)+(y-cy)*Math.cos(a)];
+  const S=P.slice(1).map((p,i)=>[P[i],p]);if(q.k==='formation'&&n>2)S.push([P[n-1],P[0]]);
+  S.forEach(([u,t])=>{const m=metres(cal.H,T(u)),o=metres(cal.H,T(t)),d=Math.hypot(o[0]-m[0],o[1]-m[1]).toFixed(1).replace('.',',')+' m';
+   ctx.save();ctx.translate((u[0]+t[0])/2,(u[1]+t[1])/2);ctx.rotate(-a);ctx.setLineDash([]);ctx.font=`bold ${w*6.5}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+   const l=ctx.measureText(d).width+w*4;ctx.fillStyle='#000c';ctx.fillRect(-l/2,-w*4.5,l,w*9);ctx.fillStyle='#fff';ctx.fillText(d,0,0);ctx.restore()})}
+ ctx.restore()}
+function paintAll(ctx,liste,avant){const sp=liste.filter(q=>q.k==='spot'),w=c.width/400;
+ if(sp.length){ctx.save();sp.forEach(q=>{const base=w*14*(q.z||1),rx=base*(q.la||1),[x,y]=q.p[0];ctx.beginPath();ctx.rect(0,0,c.width,c.height);
+   ctx.moveTo(x-rx*.3,y-base*5);ctx.lineTo(x+rx*.3,y-base*5);ctx.lineTo(x+rx,y);ctx.ellipse(x,y,rx,base*.38,0,0,Math.PI);ctx.closePath();ctx.clip('evenodd')});
+  ctx.fillStyle='rgba(0,0,0,'+Math.max(...sp.map(q=>q.o||.6))+')';ctx.fillRect(0,0,c.width,c.height);ctx.restore()}
+ const rang=q=>q.k==='spot'?0:q.k==='loupe'?1:2;[...liste].sort((x,y)=>rang(x)-rang(y)).forEach(q=>{ctx.save();if(avant)avant(q);paint(ctx,q);ctx.restore()})}
+function draw(){g.clearRect(0,0,c.width,c.height);const V=visibles(v.currentTime);paintAll(g,draft&&v.paused?[...V,draft]:V,q=>{if(sel&&sel.q===q){g.shadowColor='#fff';g.shadowBlur=c.width/50}});if(calib&&calib.p.length){const w=c.width/400;g.save();g.strokeStyle='#fff';g.lineWidth=w;g.beginPath();calib.p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.stroke();calib.p.forEach((q,i)=>{g.beginPath();g.arc(...q,w*4,0,7);g.fillStyle='#E5C33C';g.fill();g.fillStyle='#000';g.font=`bold ${w*6}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(i+1,...q)});g.restore()}}
+function consigne(){$('vaMsg').textContent=calib.nom+' : cliquez le coin '+(calib.p.length+1)+'/4'+(calib.p.length<2?' (côté de '+String(calib.L).replace('.',',')+' m)':'')}
+function finCalib(){const{p,L,l}=calib,H=convexe(p)&&homo(p,L,l);calib=null;
+ if(!H){$('vaMsg').textContent='Calibrage impossible : cliquez les 4 coins en faisant le tour.';draw();return}
+ cal={p,L,l,H};try{localStorage.setItem(key+':cal',JSON.stringify(cal))}catch(x){}$('vaMsg').textContent='Terrain calibré : activez la distance sur le dessin voulu.';majCal();draw()}
+const majCal=()=>$('vaCal')&&$('vaCal').classList.toggle('on',!!cal);
+function menuCal(){let m=$('vaCalMenu');if(m){m.remove();return}m=document.createElement('div');m.id='vaCalMenu';
+ m.innerHTML='<b>Quelle zone voyez-vous en entier ?</b>'+Object.entries(ZONES).map(([k,z])=>`<button data-cal="${k}">${z[0]}</button>`).join('')+'<button data-cal="perso">Rectangle sur mesure</button><div><input id="vaCalL" type="number" min="1" step="0.1" value="10" aria-label="Longueur du 1er côté en mètres"> × <input id="vaCalP" type="number" min="1" step="0.1" value="10" aria-label="Longueur du 2e côté en mètres"> m</div>'+(cal?'<button data-cal="non">Retirer le calibrage</button>':'')+'<button data-cal="fermer">Annuler</button>';box.append(m)}
+function choixCal(k){const L=+$('vaCalL').value,l=+$('vaCalP').value;$('vaCalMenu').remove();
+ if(k==='fermer')return;if(k==='non'){cal=null;try{localStorage.removeItem(key+':cal')}catch(x){}majCal();draw();return}
+ if(!v.videoWidth){$('vaMsg').textContent='Choisissez d’abord la vidéo.';return}
+ const z=ZONES[k]||['Rectangle',L,l];if(!(z[1]>0&&z[2]>0)){$('vaMsg').textContent='Indiquez deux longueurs.';return}
+ end();v.pause();calib={nom:z[0],L:z[1],l:z[2],p:[]};consigne()}
+function sync(){draft=null;const f=at();shapes=f?f.s:[];draw()}
+function end(){if(draft&&draft.p.length>(draft.k==='zone'||draft.k==='formation'?2:1)){shapes.push(draft);store()}draft=null;draw()}
+const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+let drag=false;
+c.onpointerdown=e=>{if(!v.videoWidth)return;if(!v.paused){v.pause();return}if(calib){calib.p.push(pos(e));if(calib.p.length===4)finCalib();else{consigne();draw()}return}if(moving&&sel){if(shapes.includes(sel.q)){moving={p:pos(e)};c.setPointerCapture(e.pointerId)}return}const p=pos(e),col=$('vaCol').value,x=tool==='texte'?$('vaTxt').value.trim():'';
+ if(tool==='zone'||tool==='lien'||tool==='formation'){if(!draft)draft={k:tool,c:col,p:[]};const pres=z=>Math.hypot(p[0]-z[0],p[1]-z[1])<c.width/80,n=draft.p.length;
+  if(n&&(pres(draft.p[n-1])||(n>2&&pres(draft.p[0])))){if(n>(tool==='lien'?1:2))end();return}
+  draft.p.push(p);draw();return}
+ if(tool==='joueur'||tool==='texte'||tool==='spot'){if(tool==='texte'&&!x){$('vaMsg').textContent='Saisissez d’abord le texte.';return}shapes.push({k:tool,c:col,p:[p],x});store();draw();return}
+ drag=true;c.setPointerCapture(e.pointerId);draft={k:tool,c:col,p:[p,p]};draw()};
+c.onpointermove=e=>{if(moving&&moving.p){const n=pos(e),dx=n[0]-moving.p[0],dy=n[1]-moving.p[1];sel.q.p=sel.q.p.map(z=>[z[0]+dx,z[1]+dy]);moving.p=n;draw();return}if(drag){draft.p[1]=pos(e);draw()}};
+c.onpointerup=()=>{if(moving&&moving.p){moving=true;persist();return}if(!drag)return;drag=false;const[a,b]=draft.p;if(Math.hypot(b[0]-a[0],b[1]-a[1])>5){shapes.push(draft);store()}draft=null;draw()};
+// pictogrammes : le nom de l'outil reste en info-bulle
+const ICO={joueur:'<circle cx="12" cy="6" r="3"/><path d="M12 9v6"/><ellipse cx="12" cy="18" rx="8" ry="3"/>',lien:'<path d="M4 18l8-12 8 10"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="20" cy="16" r="2"/>',zone:'<path d="M4 8l10-4 6 9-7 7-9-4z" fill="currentColor" fill-opacity=".3"/>',fleche:'<path d="M4 20L20 4M10 4h10v10"/>',pointille:'<path d="M4 20L18 6" stroke-dasharray="3 4"/><path d="M11 4h9v9"/>',cercle:'<circle cx="12" cy="12" r="8"/>',rect:'<rect x="3" y="6" width="18" height="12"/>',texte:'<path d="M5 6h14M12 6v13"/>',end:'<path d="M4 13l5 5L20 7"/>',undo:'<path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 12"/>',clear:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',png:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M5 18l6-5 4 3 2-2 3 3"/>',exp:'<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3"/>'};
+const icone=(el,k)=>{el.title=el.title||el.textContent;el.setAttribute('aria-label',el.title);el.innerHTML='<svg viewBox="0 0 24 24">'+ICO[k]+'</svg>'};
+['undo','clear','png'].forEach(k=>icone(box.querySelector('[data-a='+k+']'),k));icone($('vaExp'),'exp');$('vaCol').title='Couleur';
+// les champs de saisie passent sous la vidéo
+const saisie=document.createElement('div');saisie.append($('vaTxt'),$('vaNames'),$('vaNom'),$('vaTheme'),$('vaThemes'),$('vaAdd'));box.insertBefore(saisie,$('vaFrise'));
+const lecture=box.querySelector('[data-s="-5"]').parentNode;lecture.id='vaLecture';
+lecture.insertBefore($('vaIn'),$('vaTime'));lecture.insertBefore($('vaOut'),$('vaTime'));
+$('vaSeek').parentNode.hidden=true;saisie.id='vaSaisie';
+['vaNom','vaTheme','vaAdd'].forEach(i=>$(i).hidden=true);
+// barre de lecture compacte : temps à gauche, transport au centre, découpe à droite
+const svg=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const LECT='M7 4l13 8-13 8z',PAUSE='M6 4h4v16H6zM14 4h4v16h-4z';
+const bt=(attr,titre,contenu)=>`<button ${attr} title="${titre}" aria-label="${titre}">${contenu}</button>`;
+const garde=['vaIn','vaOut','vaRate','vaHold','vaTime'].map($);
+lecture.innerHTML='<div></div><div>'+bt('data-clip="-1"','Clip précédent',svg('M6 5h2v14H6zM20 5v14L9 12z'))+'<span id="vaClip">Clip 0/0</span>'+bt('data-clip="1"','Clip suivant',svg('M16 5h2v14h-2zM4 5v14l11-7z'))
+ +bt('data-a="redo"','Revoir',svg('M12 5V1L6 6l6 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z'))+bt('data-s="-0.04"','Image précédente','‹')+bt('data-a="play" id="vaPlay"','Lecture / pause',svg(LECT))+bt('data-s="0.04"','Image suivante','›')+bt('data-a="vit" id="vaVit"','Vitesse de lecture','X1')+bt('data-a="cal" id="vaCal"','Calibrage du terrain','Calibrage')+'</div><div></div>';
+const [vIn,vOut,vRate,vHold,vTime]=garde;lecture.children[0].append(vTime);lecture.children[2].append(vHold,vIn,vOut,vRate);vRate.hidden=true;
+[...vHold.options].forEach(o=>o.text=+o.value?'⏸ '+o.value+' s':'⏸ jusqu’à ▶');vHold.title='Durée de l’arrêt sur dessin';
+v.addEventListener('play',()=>$('vaPlay').innerHTML=svg(PAUSE));v.addEventListener('pause',()=>$('vaPlay').innerHTML=svg(LECT));
+let clip=-1;const majClip=()=>{const n=choix().length;clip=Math.min(clip,n-1);$('vaClip').textContent='Clip '+(clip+1)+'/'+n};
+function jouerClip(i){const q=choix()[i];if(!q)return;clip=i;v.pause();v.currentTime=q.a;stopA=q.b;v.play();majClip()}
+// Fermer passe dans la barre de gauche ; la ligne du haut disparaît une fois la vidéo chargée
+const haut=$('vaFile').parentNode;haut.id='vaHaut';
+const autre=document.createElement('button');autre.dataset.a='autre';autre.title='Changer de vidéo';autre.setAttribute('aria-label',autre.title);autre.textContent='📂';
+const tete=document.createElement('div');tete.id='vaTete';tete.append(box.querySelector('[data-a=close]'),autre);$('vaTools').prepend(tete);
+box.querySelector('[data-a=close]').textContent='✕';box.querySelector('[data-a=close]').title='Fermer';
+const info=$('vaMsg');box.append(info);let efface=0;
+new MutationObserver(()=>{info.classList.add('vu');clearTimeout(efface);if(!info.textContent.startsWith('Erreur'))efface=setTimeout(()=>info.classList.remove('vu'),5000)}).observe(info,{childList:true,characterData:true,subtree:true});
+v.addEventListener('loadedmetadata',()=>haut.hidden=true);
+// les champs n’apparaissent que lorsqu’ils servent
+function voirSeq(){['vaNom','vaTheme','vaAdd'].forEach(i=>$(i).hidden=a===null);frise()}
+function pick(k){end();tool=k;$('vaTxt').hidden=k!=='texte';box.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===k))}pick(tool);
+box.onclick=e=>{const d=(e.target.closest('button')||e.target).dataset;const B=e.target.closest('.vaB');if(B){if(bouge){bouge=false;return}const f=saved.find(z=>z.t===+B.dataset.fd);if(!f)return;v.pause();v.currentTime=f.t;sel={f,q:f.s[+B.dataset.n]};moving=null;onglet='dessins';list();draw();return}if(d.z){zoom=Math.max(1,Math.min(64,zoom*+d.z));frise()}else if(d.go){v.pause();v.currentTime=+d.go}
+ else if(d.fd){const f=saved.find(z=>z.t===+d.fd);if(!f)return;v.pause();v.currentTime=f.t;sel={f,q:f.s[+d.n]};moving=null;onglet='dessins';list();draw()}
+ else if(d.m==='fin'){sel=moving=null;list();draw()}else if(d.m==='move'){moving=moving?null:true;v.pause();v.currentTime=sel.f.t;edition()}
+ else if(d.vol){sel.q.air=d.vol==='1';persist()}else if(d.m==='dist'){sel.q.dist=!sel.q.dist;persist()}else if(d.rond){sel.q.rond=d.rond==='1';persist()}else if(d.motif!==undefined){if((sel.q.quad==='d')!==(d.motif==='d'))delete sel.q.qe;sel.q.quad=d.motif;persist()}else if(d.m==='sans'){delete sel.q.c2;persist()}
+ else if(d.m==='del'){sel.f.s.splice(sel.f.s.indexOf(sel.q),1);sel=moving=null;persist();sync()}
+ else if(d.m==='ici'){const t=v.currentTime,old=sel.f;let f=at();if(f!==old){old.s.splice(old.s.indexOf(sel.q),1);if(!f){f={t,s:[]};saved.push(f);saved.sort((y,z)=>y.t-z.t)}f.s.push(sel.q);sel.f=f;persist();sync()}}
+ else if(e.target.closest('.vaR')){const r=e.target.closest('.vaR').getBoundingClientRect();v.pause();v.currentTime=(e.clientX-r.left)/r.width*v.duration}
+ else if(d.a==='cal'){menuCal()}else if(d.cal){choixCal(d.cal)}else if(d.a==='autre'){$('vaFile').click()}else if(d.clip){jouerClip(Math.max(0,Math.min(choix().length-1,clip+ +d.clip)))}
+ else if(d.a==='redo'){if(clip>=0)jouerClip(clip);else if(v.src){v.currentTime=0;v.play()}}
+ else if(d.a==='vit'){const V=[1,2,0.25,0.5],r=V[(V.indexOf(v.playbackRate)+1)%4];v.playbackRate=r;$('vaRate').value=r;$('vaVit').textContent='X'+String(r).replace('.',',')}
+ else if(d.on){onglet=d.on;list()}else if(d.tout)toutAjouter();else if(d.ko){if(!v.videoWidth){$('vaMsg').textContent='Choisissez d’abord la vidéo.';return}const ecart=v.currentTime-ko[d.ko];if(ecart)seqs.forEach(q=>{if(q.mt===+d.ko){q.a=Math.max(0,q.a+ecart);q.b+=ecart}});ko[d.ko]=v.currentTime;try{localStorage.setItem(cle(),JSON.stringify(ko))}catch(x){}garder();envoyer()}else if(d.act)allerA(+d.act);else if(d.sq){const i=+d.i,q=seqs[i];
+ if(d.sq==='voir'){v.pause();v.currentTime=q.a;stopA=q.b;v.play()}else if(d.sq==='montage'){const S2=seqs.filter(q=>q.ok);if(S2.length)exporter(S2,'montage');else $('vaMsg').textContent='Cochez au moins un clip à exporter.'}
+ else{if(d.sq==='del')seqs.splice(i,1);else{const j=i+(d.sq==='up'?-1:1);if(seqs[j]){seqs[i]=seqs[j];seqs[j]=q}}garder()}}else if(d.del){const f=saved.find(x=>x.t===+d.del);if(!f)return;f.s.splice(+d.n,1);if(!f.s.length)saved=saved.filter(x=>x!==f);try{localStorage.setItem(key,JSON.stringify(saved))}catch(x){}list();sync()}else if(d.t)pick(d.t);else if(d.s){v.pause();v.currentTime+=+d.s}else if(d.j){v.pause();v.currentTime=+d.j}
+ else if(d.a==='play'){if(v.src)v.paused?v.play():v.pause()}else if(d.a==='end')end();else if(d.a==='undo'){if(draft)draft=null;else if(shapes.length){shapes.pop();store()}draw()}
+ else if(d.a==='clear'){draft=null;if(shapes.length&&at()){shapes=[];store()}draw()}else if(d.a==='close'){if(exp)exp='stop';v.pause();box.style.display='none'}
+ else if(d.a==='png'&&v.videoWidth){const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const x=o.getContext('2d');x.drawImage(v,0,0,o.width,o.height);paintAll(x,visibles(v.currentTime));const a=document.createElement('a');a.href=o.toDataURL('image/png');a.download='analyse-'+fmt(v.currentTime).replace(':','m')+'s.png';a.click()}};
+box.onkeydown=e=>e.stopPropagation();
+window.addEventListener('error',e=>{if(box.style.display==='block')$('vaMsg').textContent='Erreur : '+e.message+' (ligne '+e.lineno+')'});
+$('vaFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(url)URL.revokeObjectURL(url);v.src=url=URL.createObjectURL(f);key='va:'+f.name+':'+f.size;calib=null;try{cal=JSON.parse(localStorage.getItem(key+':cal'))}catch(x){cal=null}majCal();try{saved=JSON.parse(localStorage.getItem(key))||[]}catch(x){saved=[]}try{seqs=JSON.parse(localStorage.getItem(key+':seq'))||[]}catch(x){seqs=[]}a=b=null;stopA=null;sel=moving=null;marques();lireKo();$('vaMsg').textContent=f.name;list()};
+v.onerror=()=>$('vaMsg').textContent='Ce fichier ne peut pas être lu par ce navigateur (essayez un MP4 en H.264).';
+v.onloadedmetadata=()=>{c.width=v.videoWidth;c.height=v.videoHeight;$('vaSeek').max=v.duration;sync();envoyer();frise()};
+v.onseeked=v.onpause=sync;let stopA=null,last=0,timer=0,holding=false,skip=null;const cancel=()=>clearTimeout(timer);
+// pendant la lecture : arrêt sur chaque image dessinée que l'on traverse
+function watch(){if(v.paused||exp)return;const now=v.currentTime;if(stopA!==null&&now>=stopA){stopA=null;v.pause();return}draw();const f=saved.find(x=>x!==skip&&x.t>last&&x.t<=now);if(!f){last=now;requestAnimationFrame(watch);return}
+ last=f.t;holding=true;v.pause();v.currentTime=f.t;const d=f.d||+$('vaHold').value;if(d)timer=setTimeout(()=>{if(box.style.display!=='none')v.play()},d*1000)}
+v.onplay=()=>{cancel();last=v.currentTime+0.02;skip=saved.find(x=>Math.abs(x.t-v.currentTime)<0.2)||null;draft=null;draw();requestAnimationFrame(watch)};
+// export : on recompose image + dessins dans un canevas et on l'enregistre
+let exp=false,a=null,b=null;const msg=t=>$('vaMsg').textContent=t;
+$('vaIn').onclick=()=>{a=v.currentTime;$('vaIn').textContent=fmt(a);voirSeq()};
+$('vaOut').onclick=()=>{b=v.currentTime;$('vaOut').textContent=fmt(b);frise()};
+const frame=()=>new Promise(r=>requestAnimationFrame(r));
+const seek=t=>new Promise(r=>{if(Math.abs(v.currentTime-t)<0.001)return r();v.addEventListener('seeked',r,{once:true});v.currentTime=t});
+async function exporter(segs,nom){if(exp)return;
+ const type=window.MediaRecorder&&['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1'].find(t=>MediaRecorder.isTypeSupported(t));
+ if(!type){msg('Ce navigateur ne sait pas créer de MP4 : ouvrez le site avec Safari ou un Chrome à jour.');return}
+  end();cancel();v.pause();exp=true;const muted=v.muted;v.muted=true;
+ const o=document.createElement('canvas'),k=Math.min(1,1920/v.videoWidth);o.id='vaPrev';o.width=Math.round(v.videoWidth*k/2)*2;o.height=Math.round(v.videoHeight*k/2)*2;
+ const m=document.createElement('div');m.id='vaModal';m.innerHTML='<div><h3>Export MP4</h3><progress max="100" value="0"></progress><p id="vaLeft">Préparation…</p><small>Gardez cette page affichée.</small><br><button id="vaStop">Annuler l’export</button></div>';
+ m.firstChild.insertBefore(o,m.querySelector('progress'));box.appendChild(m);m.querySelector('#vaStop').onclick=()=>exp='stop';
+ // durée prévue : lecture du clip (selon la vitesse) + arrêts sur les dessins
+ const du=f=>(f.d||+$('vaHold').value||3)*1000,dans=q=>saved.filter(f=>f.t>=q.a-0.05&&f.t<=q.b),card=q=>q.titre?2:0;let total=segs.reduce((n,q)=>n+(q.b-q.a)/v.playbackRate+dans(q).reduce((m2,f)=>m2+du(f)/1000,0)+card(q),0),base=0,held=0,seg=null;const step=cur=>{const fait=Math.min(total,base+held+cur+(seg?Math.min(seg.b-seg.a,Math.max(0,v.currentTime-seg.a))/v.playbackRate:0)),r=Math.ceil(total-fait);m.querySelector('progress').value=fait/total*100;m.querySelector('#vaLeft').textContent=Math.round(fait/total*100)+' % · temps restant : environ '+(r>=60?Math.floor(r/60)+' min ':'')+r%60+' s'};const x=o.getContext('2d');let rec,lost=false;
+ const put=q=>{x.drawImage(v,0,0,o.width,o.height);if(q){x.save();x.scale(o.width/c.width,o.height/c.height);paintAll(x,q);x.restore()}};
+ try{await seek(segs[0].a);put();const parts=[];rec=new MediaRecorder(o.captureStream(30),{mimeType:type,videoBitsPerSecond:8e6});rec.ondataavailable=e=>parts.push(e.data);const done=new Promise(r=>rec.onstop=r);rec.start();rec.pause();
+  msg('Export en cours : gardez cette page affichée.');
+  // une image fixe (titre ou dessin) maintenue pendant ms
+  const tenir=async(ms,dessin)=>{const t0=performance.now();while(exp===true&&performance.now()-t0<ms){dessin();step((performance.now()-t0)/1000);await frame()}held+=ms/1000};
+  const titre=q=>{x.fillStyle='#0b1220';x.fillRect(0,0,o.width,o.height);x.textAlign='center';x.fillStyle='#fff';x.font='bold '+o.width/18+'px sans-serif';x.fillText(q.titre,o.width/2,o.height/2,o.width*.9);x.fillStyle='#E5C33C';x.font=o.width/32+'px sans-serif';x.fillText(q.theme||'',o.width/2,o.height/2+o.width/16,o.width*.9)};
+  for(const q of segs){if(exp!==true||lost)break;v.pause();rec.pause();await seek(q.a);seg=null;held=0;const todo=dans(q);
+   if(q.titre){put();titre(q);rec.resume();await tenir(2000,()=>titre(q))}else{put();rec.resume()}
+   const avant=held;base+=avant;held=0;seg=q;await v.play();
+   while(exp===true){if(document.hidden){lost=true;break}
+    if(todo.length&&v.currentTime>=todo[0].t){const f=todo.shift();v.pause();rec.pause();await seek(f.t);put(visibles(f.t));rec.resume();await tenir(du(f),()=>put(visibles(f.t)));await v.play()}
+    if(v.currentTime>=q.b||v.ended)break;put(visibles(v.currentTime));step(0);await frame()}
+   base+=(q.b-q.a)/v.playbackRate+held;held=0;seg=null}
+  rec.stop();await done;v.pause();
+  if(lost)msg('Export interrompu : la page n’était plus affichée.');else if(exp==='stop')msg('Export arrêté.');
+  else{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));l.download=nom+'.mp4';l.click();msg('MP4 téléchargé.')}
+ }catch(e){msg('Export impossible : '+e.message);if(rec&&rec.state!=='inactive')rec.stop()}
+ m.remove();v.muted=muted;exp=false};
+$('vaExp').onclick=()=>{if(a===null||b===null||b<=a){msg('Placez d’abord le début puis la fin du clip.');return}exporter([{a,b}],'clip-'+fmt(a).replace(':','m')+'s')};
+// liste de séquences (propre à chaque vidéo)
+$('vaAdd').onclick=()=>{if(a===null||b===null||b<=a){msg('Placez d’abord le début puis la fin de la séquence.');return}
+ seqs.push({a,b,titre:$('vaNom').value.trim()||'Séquence '+(seqs.length+1),theme:$('vaTheme').value.trim()});garder();$('vaNom').value='';a=b=null;marques();frise();msg('Séquence ajoutée.')};
+// réglages : aperçu en direct, sauvegarde au relâchement
+const regle=t=>{const k=t.dataset.m;if(!sel||!k)return false;(k==='d'?sel.f:sel.q)[k]=t.type==='range'?+t.value:t.value;return true};
+$('vaList').oninput=e=>{if(regle(e.target))draw()};
+$('vaList').onchange=e=>{const t=e.target;if(regle(t)){persist();return}if(t.id==='vaMatch'){mi=+t.value;type='';lireKo();list();envoyer()}else if(t.id==='vaType'){type=t.value;list()}else if(t.id==='vaFiltre'){filtre=t.value;list()}else if(t.dataset.ok){seqs[+t.dataset.ok].ok=t.checked;garder()}else if(t.dataset.f){seqs[+t.dataset.i][t.dataset.f]=t.value.trim();garder()}};
+v.onseeking=()=>{if(holding){holding=false;return}cancel();last=v.currentTime-0.01};
+// toute action pendant l'arrêt annule la reprise automatique
+box.addEventListener('pointerdown',cancel,true);v.onratechange=()=>{};
+v.ontimeupdate=()=>{const h=$('vaHead');if(h)h.style.left=v.currentTime/v.duration*100+'%';$('vaSeek').value=v.currentTime;if($('vaTc'))$('vaTc').textContent=tc(v.currentTime);$('vaTime').textContent=fmt(v.currentTime)+' / '+fmt(v.duration||0)};
+$('vaSeek').oninput=e=>{v.pause();v.currentTime=+e.target.value};$('vaRate').onchange=e=>v.playbackRate=+e.target.value;
+open.onclick=()=>{choisirMatch();list();box.style.display='block';last=v.currentTime-0.01;$('vaNames').innerHTML=((S[curTeam]||{}).players||[]).map(p=>`<option value="${E(p.name)}">`).join('')};
+const show=()=>open.style.display=view!=='home'&&!PLAYER_DATA?'block':'none';const base=render;render=function(){base();show()};show()})();
+</script>
+<script>
+// ÉDITION : durée du clip (avant / après) propre à chaque bouton de codage
+(()=>{const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const regles=()=>S[curTeam].clipTimes||(S[curTeam].clipTimes={});
+window.vaRegleDe=e=>{const R=regles();for(const k of[e.btn,e.outcome,e.detail,e.label,e.kind==='shot'?'tir':e.kind]){if(k&&R[norm(k)])return R[norm(k)]}return null};
+window.vaRegle=e=>{const R=regles();for(const k of[e.btn,e.outcome,e.detail,e.label,e.kind==='shot'?'tir':e.kind]){if(k&&R[norm(k)])return R[norm(k)]}return{av:8,ap:4}};
+let passe=false;
+document.addEventListener('click',ev=>{const btn=ev.target.closest&&ev.target.closest('.cod-btn');if(!btn||view!=='code'||curMatch==null)return;
+ const m=S[curTeam].matches[curMatch],C=codState(m),label=btn.innerText.trim(),k=norm(label);if(!k)return;
+ if(C.mode!=='edition'||passe){// on mémorise le bouton sur les actions qu'il crée
+  const avant=new Set((C.events||[]).map(e=>e.id));setTimeout(()=>{let n=0;(codState(m).events||[]).forEach(e=>{if(!avant.has(e.id)){e.btn=label;n++}});if(n)save()},0);return}
+ ev.preventDefault();ev.stopPropagation();const r=regles()[k]||{av:8,ap:4},d=document.createElement('div');
+ d.style.cssText='position:fixed;inset:0;z-index:3000;background:#0008;display:flex;align-items:center;justify-content:center';
+ d.innerHTML='<div class="card" style="width:min(340px,92vw);background:#fff;color:#14213d"><h3></h3><p>Durée du clip vidéo autour de l’action</p><label>Avant (secondes)<input type="number" min="0" max="120" id="clAv"></label><label>Après (secondes)<input type="number" min="0" max="120" id="clAp"></label><p><button class="b primary" data-c="ok">Enregistrer</button> <button class="b" data-c="code">Coder l’action</button> <button class="b" data-c="non">Annuler</button></p></div>';
+ d.querySelector('h3').textContent=label;d.querySelector('#clAv').value=r.av;d.querySelector('#clAp').value=r.ap;
+ d.onkeydown=e=>e.stopPropagation();
+ d.onclick=e=>{const c=e.target.dataset.c;if(!c)return;if(c==='ok'){const av=Math.max(0,+d.querySelector('#clAv').value||0),ap=Math.max(0,+d.querySelector('#clAp').value||0);if(av+ap<1){toast('Indiquez au moins une seconde.');return}regles()[k]={av,ap};save();toast(label+' : '+av+' s avant, '+ap+' s après.')}
+  d.remove();if(c==='code'){passe=true;btn.click();passe=false}};
+ document.body.appendChild(d)},true)})();
 </script>
 </body></html>
