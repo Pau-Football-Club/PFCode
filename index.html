@@ -3348,23 +3348,33 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('.ef-edit');if(
  d.onclick=e=>{const a=e.target.dataset.a;if(!a)return;if(a==='ok'){p.adj=p.adj||{};for(const[k,,auto]of F){const v=d.querySelector('[data-k="'+k+'"]').value;if(v!=='')p.adj[k]=Math.max(0,Math.round(+v))-auto}}if(a==='raz')delete p.adj;if(a!=='no'){save();render()}d.close()};
  d.showModal()});
 </script>
-<style>.co input{width:62px;box-sizing:border-box;padding:5px;text-align:center;font:inherit;border:1px solid var(--bd);border-radius:6px;background:var(--sf);color:var(--tx)}.co td:first-child,.co th:first-child{position:sticky;left:0;background:var(--sf);white-space:nowrap}
+<style>.co .cov{color:#000;vertical-align:bottom;padding:8px 4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.co .cov span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);height:190px;text-align:center;text-transform:uppercase;font-weight:800;white-space:normal}.co input{width:62px;box-sizing:border-box;padding:5px;text-align:center;font:inherit;border:1px solid var(--bd);border-radius:6px;background:var(--sf);color:var(--tx)}.co td:first-child,.co th:first-child{position:sticky;left:0;background:var(--sf);white-space:nowrap}
 @media print{body.co-print *{visibility:hidden}body.co-print .co,body.co-print .co *{visibility:visible}body.co-print .co{position:absolute;left:0;top:0;width:100%}body.co-print .co button,body.co-print .co select{display:none}body.co-print .co input{border:0;width:34px}body.co-print .co table{font-size:10px}}</style>
 <script>
 /* Tableau du coach : saisie manuelle, stockée à part (S[équipe].coach) */
 let coSel='';
 const coList=t=>[...S[t].matches].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-const coCols=()=>['Titul.','Min',...ANN_COLS.map(c=>c[0])];
+const coCols=()=>['Titul.','Min','Buts','Passes déc.','Jaunes','Rouges'];
 const coKey=m=>m.date+'|'+m.opp;
 function coVal(t,m,name,c){const x=((S[t].coach||{})[coKey(m)]||{})[name];return x&&x[c]!=null?x[c]:''}
-function coTotals(t,name){const M=coList(t),played=M.filter(m=>coCols().some(c=>coVal(t,m,name,c)!=='')).length;return[played,...coCols().map(c=>M.reduce((s,m)=>s+(+coVal(t,m,name,c)||0),0))]}
+const coDur=t=>+S[t].coachDur||(/1[45]/.test(t)?80:90);
+const coHead=[['Titularisations','#A8E6C1'],['Minutes jouées','#FFE08A'],['Moyenne temps de jeu/match (min)','#F2DDB4'],['% temps de jeu total','#F2D8C2'],['Nb buts marqués','#B02EFB'],['Moyenne buts/minutes','#C8AEEF'],['Nb passes décisives','#FAA0FA'],['Moyenne passes décisives/minutes','#F09AC8'],['% implication sur les buts','#73BEF9'],['Nb de matchs total du joueur','#929292'],['Cartons jaunes','#FFF133'],['Cartons rouges','#FF6B6B']];
+const coTh=l=>'<th>'+l+'</th>';
+const coEntry=[0,1,4,6,10,11];
+function coTotals(t,name){let n=0,tit=0,min=0,b=0,pd=0,j=0,r=0,team=0,inv=0,filled=0;
+ for(const m of coList(t)){const all=(S[t].coach||{})[coKey(m)]||{};if(!Object.values(all).some(x=>Object.keys(x).length))continue;filled++;
+  const v=c=>+coVal(t,m,name,c)||0;if(coCols().some(c=>v(c)>0))n++;tit+=v('Titul.');min+=v('Min');b+=v('Buts');pd+=v('Passes déc.');j+=v('Jaunes');r+=v('Rouges');
+  if(m.sf!==''&&m.sf!=null&&!isNaN(+m.sf)){team+=+m.sf;inv+=v('Buts')+v('Passes déc.')}}
+ const pct=(x,y)=>y?Math.round(x/y*100)+' %':'—',per=x=>x&&min?'1 / '+Math.round(min/x)+' min':'—';
+ return[tit,min,n?Math.round(min/n):'—',pct(min,filled*coDur(t)),b,per(b),pd,per(pd),pct(inv,team),n,j,r]}
 function coHTML(t){const M=coList(t),P=S[t].players,m=M.find(x=>coKey(x)===coSel),cols=coCols();
- const head='<tr><th>Joueur</th>'+(m?'':'<th>Matchs</th>')+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+ const head='<tr><th>Joueur</th>'+(m?coEntry.map(i=>coHead[i]):coHead).map(x=>coTh(...x)).join('')+'</tr>';
  const rows=P.map((q,k)=>'<tr><td>'+E(q.name)+'</td>'+(m?cols.map((c,j)=>'<td><input type="number" min="0" inputmode="numeric" aria-label="'+E(q.name)+' '+c+'" data-k="'+k+'" data-j="'+j+'" value="'+coVal(t,m,q.name,c)+'"></td>').join(''):coTotals(t,q.name).map(v=>'<td>'+v+'</td>').join(''))+'</tr>').join('');
- return '<section class="card co"><h2>Tableau du coach · '+E(t)+'</h2><p class="mu">Saisie manuelle, sans effet sur les matchs codifiés.</p><p><select id="coSel"><option value="">Totaux de la saison</option>'+M.map(x=>'<option value="'+E(coKey(x))+'"'+(x===m?' selected':'')+'>Saisir : '+E(x.date)+' · '+E(x.opp)+'</option>').join('')+'</select></p>'+(m?'<p><b>'+E(m.date)+' · '+E(m.opp)+'</b></p>':'')+(M.length?'<div class="tw"><table>'+head+rows+'</table></div><p><button class="b" id="coPrint">Imprimer ou enregistrer en PDF</button></p>':'<p>Aucun match au calendrier.</p>')+'</section>'}
+ return '<section class="card co"><h2>Tableau du coach · '+E(t)+'</h2><p class="mu">Saisie manuelle, sans effet sur les matchs codifiés.</p><p><select id="coSel"><option value="">Totaux de la saison</option>'+M.map(x=>'<option value="'+E(coKey(x))+'"'+(x===m?' selected':'')+'>Saisir : '+E(x.date)+' · '+E(x.opp)+'</option>').join('')+'</select></p>'+(m?'<p><b>'+E(m.date)+' · '+E(m.opp)+'</b></p>':'')+(m?'':'<p><label>Durée d’un match (min) <input type="number" id="coDur" min="1" value="'+coDur(t)+'"></label></p><p class="mu">% temps de jeu et moyennes : sur les matchs remplis. % implication : (buts + passes décisives) / buts de l’équipe, d’après les scores enregistrés.</p>')+(M.length?'<div class="tw"><table>'+head+rows+'</table></div><p><button class="b" id="coPrint">Imprimer ou enregistrer en PDF</button></p>':'<p>Aucun match au calendrier.</p>')+'</section>'}
 function coDraw(){const o=document.querySelector('.co');if(o)o.outerHTML=coHTML(curTeam)}
 {const base=render;render=function(){base();if(view==='effectif'&&annSel==null&&S[curTeam].players.length)document.getElementById('app').insertAdjacentHTML('beforeend',coHTML(curTeam))}}
-document.addEventListener('change',e=>{if(e.target.id==='coSel'){coSel=e.target.value;coDraw();return}
+document.addEventListener('change',e=>{if(e.target.id==='coDur'){S[curTeam].coachDur=Math.max(1,+e.target.value||0);save();coDraw();return}
+ if(e.target.id==='coSel'){coSel=e.target.value;coDraw();return}
  const i=e.target.closest('.co input');if(!i)return;const t=curTeam,m=coList(t).find(x=>coKey(x)===coSel);if(!m)return;const name=S[t].players[+i.dataset.k].name,c=coCols()[+i.dataset.j];
  const a=S[t].coach||(S[t].coach={}),b=a[coKey(m)]||(a[coKey(m)]={}),r=b[name]||(b[name]={});if(i.value==='')delete r[c];else r[c]=Math.max(0,+i.value);save()});
 document.addEventListener('click',e=>{if(e.target.id!=='coPrint')return;document.body.classList.add('co-print');window.print();document.body.classList.remove('co-print')});
