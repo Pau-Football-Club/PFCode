@@ -2456,7 +2456,7 @@ async function efDel(t,k){if(await askConfirm('Supprimer '+S[t].players[k].name+
 function efCards(t){const P=S[t].players,M=annMatches(t),order=[...POS,...P.map(p=>p.pos||'Sans poste')];
  return [...new Set(order)].map(pos=>{const L=P.map((p,k)=>({p,k})).filter(x=>(x.p.pos||'Sans poste')===pos);if(!L.length)return'';
   return `<h3 class="ef-pos">${E(pos)} <small>${L.length}</small></h3><div class="ef-grid">${L.map(({p,k})=>{const R=M.map(m=>annLine(m,p.name)).filter(r=>r.played),sum=f=>R.reduce((s,r)=>s+f(r),0);
-   return `<article class="ef-card"><button class="open" onclick="annPick(${k})"><span class="num">${E(p.n||'–')}</span><span class="nom">${E(p.name)}</span><span class="st"><span><b>${R.length}</b>matchs</span><span><b>${sum(r=>r.min)}</b>minutes</span>${/gardien/i.test(p.pos)?`<span><b>${annGk(t,p.name).saves}</b>arrêts</span>`:`<span><b>${sum(r=>r.v[0])}</b>buts</span>`}</span></button><button class="del" aria-label="Supprimer ${E(p.name)}" onclick="efDel('${t}',${k})">×</button></article>`}).join('')}</div>`}).join('')}
+   return `<article class="ef-card"><button class="open" onclick="annPick(${k})"><span class="num">${E(p.n||'–')}</span><span class="nom">${E(p.name)}</span><span class="st"><span><b>${R.length+efAdj(p,'m')}</b>matchs</span><span><b>${sum(r=>r.min)+efAdj(p,'min')}</b>minutes</span>${/gardien/i.test(p.pos)?`<span><b>${annGk(t,p.name).saves+efAdj(p,'ar')}</b>arrêts</span>`:`<span><b>${sum(r=>r.v[0])+efAdj(p,'b')}</b>buts</span>`}</span></button><button class="ef-edit" data-k="${k}" data-m="${R.length}" data-min="${sum(r=>r.min)}" data-gk="${/gardien/i.test(p.pos)?1:''}" data-v="${/gardien/i.test(p.pos)?annGk(t,p.name).saves:sum(r=>r.v[0])}">Éditer</button><button class="del" aria-label="Supprimer ${E(p.name)}" onclick="efDel('${t}',${k})">×</button></article>`}).join('')}</div>`}).join('')}
 {const base=render;render=function(){base();if(view!=='effectif')return;const t=curTeam,app=document.getElementById('app'),p=annSel!=null&&S[t].players[annSel];
  if(p){const h=app.querySelector('.ann h2');if(h){const sub=h.nextElementSibling;const d=document.createElement('div');d.className='ann-head';d.innerHTML=`<span class="num">${E(p.n||'')}</span><div><h2>${E(p.name)}</h2><p>${E(p.pos||'')} ${E(t)}, saison 2026/2027</p></div>`;h.replaceWith(d);sub.remove()}return}
  const old=[...app.querySelectorAll('.tw')].find(x=>!x.closest('.ann'));if(old&&S[t].players.length)old.outerHTML=efCards(t)}}
@@ -3335,5 +3335,17 @@ function appCache(){try{return JSON.parse(localStorage.getItem('pau_cache_'+cUse
 function appKeep(){try{const rows=cAllowed.filter(t=>cVer[t]!=null&&cLast[t]).map(t=>({team:t,version:cVer[t],data:JSON.parse(cLast[t])}));localStorage.setItem('pau_cache_'+cUser.id,JSON.stringify({rows,teams:cAllowed,profile:appProfile}))}catch(e){console.warn('cache',e)}}
 function appUser(){try{return JSON.parse(localStorage.getItem('sb-'+new URL(CLOUD.url).hostname.split('.')[0]+'-auth-token')).user}catch(e){return null}}
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(e=>console.warn('sw',e));
+</script>
+<style>.ef-edit{display:block;width:calc(100% - 20px);margin:0 10px 10px;min-height:34px;border-radius:8px;border:1px solid #F2C200;background:transparent;color:#F2C200;font-weight:700;cursor:pointer;position:relative;z-index:2}</style>
+<script>
+/* Correction manuelle : on garde l'écart avec le codage, qui continue de s'ajouter */
+function efAdj(p,k){return (p.adj&&+p.adj[k])||0}
+document.addEventListener('click',ev=>{const b=ev.target.closest('.ef-edit');if(!b)return;const t=curTeam,p=S[t].players[+b.dataset.k],gk=!!b.dataset.gk;
+ const F=[['m','Matchs',+b.dataset.m],['min','Minutes',+b.dataset.min],[gk?'ar':'b',gk?'Arrêts':'Buts',+b.dataset.v]];
+ const d=document.createElement('dialog');d.style.cssText='border:1px solid var(--bd);border-radius:14px;background:var(--sf);color:var(--tx);width:min(92vw,340px)';
+ d.innerHTML='<h3 style="margin-top:0"></h3>'+F.map(([k,l,a])=>'<p><label>'+l+' <input type="number" min="0" step="1" data-k="'+k+'" value="'+(a+efAdj(p,k))+'" style="width:100px;float:right"></label></p>').join('')+'<p class="mu">Le codage des prochains matchs s’ajoutera à ces valeurs.</p><div class="add"><button class="b" data-a="ok">Enregistrer</button><button class="b" data-a="raz">Revenir au codage</button><button class="b" data-a="no">Annuler</button></div>';
+ d.querySelector('h3').textContent=p.name;document.body.appendChild(d);d.addEventListener('close',()=>d.remove());
+ d.onclick=e=>{const a=e.target.dataset.a;if(!a)return;if(a==='ok'){p.adj=p.adj||{};for(const[k,,auto]of F){const v=d.querySelector('[data-k="'+k+'"]').value;if(v!=='')p.adj[k]=Math.max(0,Math.round(+v))-auto}}if(a==='raz')delete p.adj;if(a!=='no'){save();render()}d.close()};
+ d.showModal()});
 </script>
 </body></html>
